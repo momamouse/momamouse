@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "momamouse-site",
+  "compatibility_date": "2026-12-01",
+  // Static site only, no Worker code
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  // Only served on momamouse.mom, no workers.dev or preview addresses
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "momamouse.mom", "custom_domain": true },
+    { "pattern": "www.momamouse.mom", "custom_domain": true }
+  ]
+}
