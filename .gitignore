@@ -2,7 +2,6 @@
 *.pyo
 .env
 
-README.md
 test.py
 build_and_push.sh
 user_config.json

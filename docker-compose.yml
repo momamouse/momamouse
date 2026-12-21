@@ -1,7 +1,7 @@
 ---
 services:
   momamouse:
-    image: momamouse:latest
+    image: ghcr.io/momamouse/momamouse:latest # or :dev for the newest build from main
     container_name: momamouse
     ports:
       - 5000:5000 # Change the left port to your needs, not the right
