@@ -25,6 +25,7 @@ from api import api
 from mam_api import mam_api
 from settings import settings, SettingsDB
 from download_clients import download_clients
+from library_api import library_api
 from torrent_stats import get_blueprint
 from models import users, User, APIUsageLog, APIEndpointPermission
 from auth import admin_required
@@ -368,6 +369,7 @@ app.register_blueprint(settings)
 from bonus_store import bonus
 app.register_blueprint(bonus)
 app.register_blueprint(download_clients)
+app.register_blueprint(library_api)
 app.register_blueprint(get_blueprint())
 
 #----------------------------------------------------------------------------#

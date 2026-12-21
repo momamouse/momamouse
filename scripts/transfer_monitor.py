@@ -588,13 +588,7 @@ def _free_destination(ingest_path: str, filename: str, torrent_hash: str) -> str
 
 def write_manifest(final_path: str, transfer: Dict, suffix: str = DEFAULT_MANIFEST_SUFFIX) -> str:
     """Writes the manifest file next to the book"""
-    manifest = {
-        "action": "import",
-        "source": "momamouse",
-        "client_ref": transfer.get('client_ref'),
-        "mam_torrent_id": transfer.get('mam_torrent_id'),
-        "torrent_hash": transfer.get('torrent_hash'),
-    }
+    manifest = {"action": "import", "client_ref": transfer.get('client_ref')}
     if not suffix or '/' in suffix or '\\' in suffix:
         suffix = DEFAULT_MANIFEST_SUFFIX
     manifest_path = final_path + suffix
@@ -634,8 +628,8 @@ def copy_to_ingest(source_file: str, ingest_path: str, transfer: Dict, manifest_
 #----------------------------------------------------------------------------#
 
 def torrent_status(torrent_hash: str) -> Dict:
-    """Same status as GET /api/torrents/<hash> returns"""
-    from download_clients import DownloadClient, combine_torrent_status
+    """Same status as GET /api/library/v1/requests/<client_ref> returns"""
+    from download_clients import DownloadClient, combine_torrent_status, library_status
     from torrent_stats import get_pending_db
 
     info, client_error = None, None
@@ -643,7 +637,7 @@ def torrent_status(torrent_hash: str) -> Dict:
         info = DownloadClient().get_torrent_info(torrent_hash)
     except Exception as e:
         client_error = f"Could not reach the download client: {e}"
-    return combine_torrent_status(info, get_pending_db().get_transfer(torrent_hash), client_error)
+    return library_status(combine_torrent_status(info, get_pending_db().get_transfer(torrent_hash), client_error))
 
 
 class Pusher:
@@ -676,7 +670,7 @@ class Pusher:
         if force_state:
             status = dict(status, state=force_state)
         self.tracker.observe(torrent_hash, transfer.get('client_ref'), status)
-        if status.get('state') in ('transferred', 'failed'):
+        if status.get('state') in ('delivered', 'done', 'failed'):
             self.tracker.forget(torrent_hash)
 
     def deliver(self, book_file: str, transfer: Dict) -> None:

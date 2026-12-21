@@ -314,11 +314,11 @@ def test_telegram():
 @login_required
 @admin_required
 def test_http_push():
-    """Sends a test ping to the push URL with the values in the form"""
+    """Sends a test ping to the events URL with the values in the form"""
     import http_push
     saved = SettingsDB().get_settings('app')
     push_settings = {
-        'push_url': request.form.get('push_url') or saved.get('push_url') or '',
+        'push_events_url': request.form.get('push_events_url') or saved.get('push_events_url') or '',
         'push_secret': request.form.get('push_secret') or saved.get('push_secret') or '',
     }
     ok, message = http_push.send_ping(push_settings)
@@ -328,7 +328,8 @@ def test_http_push():
 
 # Kept when applying default settings
 SETTINGS_KEPT_ON_RESET = ('mam_id', 'client_type', 'client_host', 'client_port', 'client_username', 'client_password', 'client_path',
-                          'telegram_bot_token', 'telegram_chat_id', 'push_url', 'push_secret')
+                          'telegram_bot_token', 'telegram_chat_id', 'push_events_url', 'push_deliver_url',
+                          'push_secret')
 
 @settings.route('/apply-default-settings', methods=["POST"])
 @login_required

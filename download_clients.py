@@ -997,6 +997,34 @@ def ensure_transfer_monitor_running() -> None:
         logger.error(f"Failed to spawn monitor: {spawn_error}")
 
 
+def request_torrent(tid: int | None, dl: str | None, *, client_ref: str | None = None, requested_by: str | None = None,
+                    use_fl_wedge: bool = False, freeleech_only: bool = False, meta: dict | None = None) -> Dict[str, Any]:
+    """Sends a MAM torrent to the download client & queues it for import, raises TorrentRequestError or TorrentClientError"""
+    client = DownloadClient()
+    if not client.client_settings.get("downloads_enabled"):
+        raise TorrentRequestError("Downloads via a torrent client are disabled in Settings", "DOWNLOADS_DISABLED", 403)
+    if not tid and not dl:
+        raise TorrentRequestError("Missing required parameter: mam_torrent_id or dl", "MISSING_TORRENT")
+
+    import search_rows
+    row = search_rows.lookup(tid, dl)
+    if not tid and row and row.get('id'):
+        tid = parse_torrent_id(row['id'])
+    plan = plan_download(tid, dl, use_fl_wedge, freeleech_only, row, cached_account_is_vip())
+
+    result = client.add_torrent(build_torrent_url(tid, dl, use_fl_wedge=plan['use_wedge']))
+    logger.info(f"Add torrent result: {result}")
+
+    torrent_hash = result.get('torrent_hash')
+    duplicate = bool(result.get('duplicate'))
+    try:
+        _track_download(meta or {}, result, torrent_hash, duplicate, tid, client_ref, requested_by)
+    except Exception as e:
+        logger.warning(f"Failed to track download locally: {e}")
+        # Don't fail the request if tracking fails
+    return {"result": result, "plan": plan, "torrent_hash": torrent_hash, "duplicate": duplicate}
+
+
 @download_clients.route('/api/torrents/add', methods=['POST'])
 @require_api_key_or_login
 def add_torrent_route():
@@ -1004,8 +1032,7 @@ def add_torrent_route():
     data = request.get_json(silent=True) or {}
     logger.info(f"Torrent add requested: {({k: redact_dl(str(v)) if k == 'dl' else v for k, v in data.items() if k != 'torrent_url'})}")
     try:
-        client = DownloadClient()
-        if not client.client_settings.get("downloads_enabled"):
+        if not DownloadClient().client_settings.get("downloads_enabled"):
             return error_response("Downloads via a torrent client are disabled in Settings", "DOWNLOADS_DISABLED", 403)
 
         tid = parse_torrent_id(data.get('mam_torrent_id'))
@@ -1018,23 +1045,11 @@ def add_torrent_route():
             tid, dl = tid or legacy_tid, legacy_dl
             if not tid and not dl:
                 raise TorrentRequestError("torrent_url doesn't contain a MAM torrent id or download hash", "INVALID_TORRENT_URL")
-        if not tid and not dl:
-            raise TorrentRequestError("Missing required parameter: mam_torrent_id or dl", "MISSING_TORRENT")
 
-        client_ref = _optional_text(data, 'client_ref')
-        requested_by = _optional_text(data, 'requested_by')
-        use_fl_wedge = _flag(data, 'use_fl_wedge')
-        freeleech_only = _flag(data, 'freeleech_only')
-
-        import search_rows
-        row = search_rows.lookup(tid, dl)
-        if not tid and row and row.get('id'):
-            tid = parse_torrent_id(row['id'])
-        plan = plan_download(tid, dl, use_fl_wedge, freeleech_only, row, cached_account_is_vip())
-
-        torrent_url = build_torrent_url(tid, dl, use_fl_wedge=plan['use_wedge'])
-        result = client.add_torrent(torrent_url)
-        logger.info(f"Add torrent result: {result}")
+        added = request_torrent(tid, dl, client_ref=_optional_text(data, 'client_ref'),
+                                requested_by=_optional_text(data, 'requested_by'),
+                                use_fl_wedge=_flag(data, 'use_fl_wedge'), freeleech_only=_flag(data, 'freeleech_only'),
+                                meta=data)
     except TorrentRequestError as e:
         return error_response(str(e), e.code, e.status)
     except TorrentClientError as e:
@@ -1043,20 +1058,13 @@ def add_torrent_route():
         logger.exception("Unexpected error adding torrent")
         return error_response(f"Unexpected error: {str(e)}", "INTERNAL_ERROR", 500)
 
-    torrent_hash = result.get('torrent_hash')
-    duplicate = bool(result.get('duplicate'))
-    try:
-        _track_download(data, result, torrent_hash, duplicate, tid, client_ref, requested_by)
-    except Exception as e:
-        logger.warning(f"Failed to track download locally: {e}")
-        # Don't fail the request if tracking fails
-
+    result, plan = added['result'], added['plan']
     envelope = {
         "success": True,
         "timestamp": datetime.now().isoformat(),
         "data": {
-            "torrent_hash": torrent_hash,
-            "duplicate": duplicate,
+            "torrent_hash": added['torrent_hash'],
+            "duplicate": added['duplicate'],
             "client": result.get('client'),
             "category": result.get('category'),
             "free": plan['free'],
@@ -1176,6 +1184,31 @@ def combine_torrent_status(info: Dict[str, Any] | None, transfer_row: Dict[str, 
         "transferred_files": (transfer_row or {}).get('transferred_files') or [],
         "client_ref": (transfer_row or {}).get('client_ref'),
         "error": error,
+    }
+
+# combined state -> Library API state
+LIBRARY_STATES = {
+    'transferred': 'delivered',
+    'transferring': 'transferring',
+    'failed': 'failed',
+    'downloading': 'downloading',
+    'paused': 'paused',
+    'seeding': 'done',  # finished & nothing left to hand over
+    'unknown': 'queued',  # just added, the client doesn't list it yet
+}
+
+
+def library_status(status: Dict[str, Any]) -> Dict[str, Any]:
+    """A combined status in the Library API's shape"""
+    state = LIBRARY_STATES.get(status.get('state'), status.get('state') or 'queued')
+    progress = status.get('progress')
+    if state in ('delivered', 'done'):
+        progress = 1.0
+    return {
+        "state": state,
+        "progress": progress,
+        "eta_seconds": status.get('eta_seconds'),
+        "error": status.get('error'),
     }
 
 #----------------------------------------------------------------------------#

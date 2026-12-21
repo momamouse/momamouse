@@ -953,7 +953,8 @@ def api_docs():
                         'author': 'str (optional)',
                         'format': 'str (optional)',
                         'size_bytes': 'int (optional)',
-                        'client_ref': 'str <= 128 chars (optional) - caller\'s reference, echoed in the import manifest and pushed events',
+                        'client_ref': 'str <= 128 chars (optional) - caller\'s reference, echoed in the import manifest and pushed events. '
+                                      'Library apps should use /api/library/v1 instead',
                         'requested_by': 'str <= 128 chars (optional)',
                         'use_fl_wedge': 'bool (optional) - spend a freeleech wedge unless already free; needs mam_torrent_id',
                         'freeleech_only': 'bool (optional) - refuse torrents that are not (known to be) freeleech'
@@ -984,6 +985,36 @@ def api_docs():
                         'transferred_files': 'list of file names written to the import folder',
                         'error': 'str or null'
                     }
+                },
+                {
+                    'path': '/api/library/v1/info',
+                    'method': 'GET',
+                    'description': 'Library API: what this source offers (kinds, search scopes, request options). '
+                                   'See https://momamouse.mom/reference/library-api/',
+                    'auth_required': True
+                },
+                {
+                    'path': '/api/library/v1/search',
+                    'method': 'POST',
+                    'description': 'Library API: search MAM, items in a neutral shape with badges, stats & requestable',
+                    'auth_required': True,
+                    'body': {'query': 'str (required)', 'kind': 'ebooks|audiobooks', 'page': 'int, 1-based',
+                             'scope': 'both|title|author', 'options': '{freeleech_only: bool, use_fl_wedge: bool}'}
+                },
+                {
+                    'path': '/api/library/v1/requests',
+                    'method': 'POST',
+                    'description': 'Library API: request a search item, answers 202 with remote_id (the torrent hash)',
+                    'auth_required': True,
+                    'body': {'id': 'str (required)', 'client_ref': 'str <= 128 chars (required)',
+                             'requested_by': 'str (optional)', 'title': 'str', 'authors': 'list', 'options': 'object'}
+                },
+                {
+                    'path': '/api/library/v1/requests/<client_ref>',
+                    'method': 'GET',
+                    'description': 'Library API: queued|downloading|paused|transferring|delivered|done|failed, '
+                                   'with progress, eta_seconds & error. 404 when unknown',
+                    'auth_required': True
                 }
             ]
         },

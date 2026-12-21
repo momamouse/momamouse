@@ -46,7 +46,7 @@
     "Deluge": ["Uses the Label plugin, which must be turned on.", "Only one label per torrent, so only the category is applied."],
     "rTorrent": ["Uses custom fields.", "The category is stored in custom1, tags (comma-separated) in custom2."],
 } %}
-{% set mono_keys = ['mam_id', 'client_path', 'save_path', 'import_path', 'import_manifest_suffix', 'push_url', 'client_host', 'telegram_chat_id'] %}
+{% set mono_keys = ['mam_id', 'client_path', 'save_path', 'import_path', 'import_manifest_suffix', 'push_events_url', 'push_deliver_url', 'client_host', 'telegram_chat_id'] %}
 
 <form id="update_settings" action="{{ url_for('settings.update_settings') }}" method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

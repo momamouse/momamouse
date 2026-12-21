@@ -42,6 +42,8 @@ WORKDIR /app
 # Ignore warning about using ENV for secrets
 # hadolint ignore=DL3042
 ENV MAM_ID=""
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 
 # Install runtime dependencies only
 RUN apt-get update && apt-get install -y --no-install-recommends \

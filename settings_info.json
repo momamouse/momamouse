@@ -250,7 +250,7 @@
         "group":"Library Import",
         "type":"dropdown",
         "label":"Delivery Method",
-        "desc":"<b>folder</b> (default): copy each finished book into the shared ingest folder above. <b>http</b>: send it straight to your library app over HTTP (Push URL and shared secret below), so the two containers don't need a shared folder. HTTP delivery is only used for downloads requested through the API with a client_ref; anything else still goes to the folder.",
+        "desc":"<b>folder</b> (default): copy each finished book into the shared ingest folder above. <b>http</b>: send it straight to your library app over HTTP (Deliver URL and shared secret below), so the two containers don't need a shared folder. HTTP delivery is only used for downloads requested through the API with a client_ref; anything else still goes to the folder.",
         "multi":false,
         "options":[
             "folder",
@@ -264,12 +264,19 @@
         "desc":"Ending of the small JSON file written next to each book in folder mode when the download was requested through the API with a client_ref. Your library app reads it to match the book to the request. <b>Default:</b> .momamouse.json",
         "placeholder":".momamouse.json"
     },
-    "push_url":{
+    "push_events_url":{
         "group":"Library Import",
         "type":"text",
-        "label":"Push URL",
-        "desc":"Your library app's address as Momamouse reaches it, without a trailing slash, e.g. http://library:8083. With a shared secret set, Momamouse tells it about every status change of downloads requested through the API with a client_ref, so it can show progress straight away.",
-        "placeholder":"http://library:8083"
+        "label":"Events URL",
+        "desc":"Full URL your library app gives you for status events, as Momamouse reaches it, e.g. http://library:8083/api/v1/integrations/sources/1/events. With a shared secret set, Momamouse tells it about every status change of downloads requested with a client_ref, so it can show progress straight away. Leave blank to send no events.",
+        "placeholder":"http://library:8083/.../events"
+    },
+    "push_deliver_url":{
+        "group":"Library Import",
+        "type":"text",
+        "label":"Deliver URL",
+        "desc":"Full URL your library app gives you for receiving book files. Only used when the delivery method is <b>http</b>.",
+        "placeholder":"http://library:8083/.../deliver"
     },
     "push_secret":{
         "group":"Library Import",

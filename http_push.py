@@ -14,8 +14,6 @@ from logger import setup_logger
 
 logger = setup_logger(__name__)
 
-EVENTS_PATH = "/api/v1/momamouse/events"
-DELIVER_PATH = "/api/v1/momamouse/deliver"
 TIMEOUT = 5  # seconds
 PROGRESS_STEP = 0.05  # percent
 PROGRESS_INTERVAL = 10  # seconds
@@ -31,7 +29,7 @@ def has_client_ref(client_ref: Optional[str]) -> bool:
 
 
 def push_configured(app_settings: Dict[str, Any]) -> bool:
-    return bool((app_settings.get("push_url") or "").strip() and app_settings.get("push_secret"))
+    return bool((app_settings.get("push_events_url") or "").strip() and app_settings.get("push_secret"))
 
 
 def http_delivery(app_settings: Dict[str, Any]) -> bool:
@@ -48,18 +46,19 @@ def sign_delivery(secret: str, ts: str, client_ref: str, filename_header: str, c
     return f"sha256={hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()}"
 
 
-def _target(base_url: str, path: str):
+def _target(url: str, label: str = "push"):
     """Splits the url into connection class, host, port & path"""
-    parts = urlsplit((base_url or "").strip().rstrip("/"))
+    parts = urlsplit((url or "").strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise PushConfigError("The push URL must start with http:// or https://")
+        raise PushConfigError(f"The {label} URL must start with http:// or https://")
     conn_cls = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-    return conn_cls, parts.hostname, parts.port, (parts.path or "") + path
+    path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    return conn_cls, parts.hostname, parts.port, path
 
 
-def _post(base_url: str, path: str, body, headers: Dict[str, str], timeout: float = TIMEOUT):
+def _post(url: str, body, headers: Dict[str, str], timeout: float = TIMEOUT):
     """POSTs and returns (status, text)"""
-    conn_cls, host, port, full_path = _target(base_url, path)
+    conn_cls, host, port, full_path = _target(url)
     conn = conn_cls(host, port, timeout=timeout)
     try:
         conn.request("POST", full_path, body=body, headers=headers)
@@ -86,11 +85,12 @@ def _error_text(status: int, text: str) -> str:
     return f"The library app answered {status}" + (f": {snippet}" if snippet else "")
 
 
-def _config(app_settings: Dict[str, Any]):
-    url = (app_settings.get("push_url") or "").strip().rstrip("/")
+def _config(app_settings: Dict[str, Any], key: str = "push_events_url", label: str = "events"):
+    url = (app_settings.get(key) or "").strip()
     secret = app_settings.get("push_secret") or ""
     if not url or not secret:
-        raise PushConfigError("Set the push URL and the shared secret first")
+        raise PushConfigError(f"Set the {label} URL and the shared secret first")
+    _target(url, label)
     return url, secret
 
 
@@ -107,10 +107,10 @@ def send_event(app_settings: Dict[str, Any], payload: Dict[str, Any]) -> tuple[b
         headers = {
             "Content-Type": "application/json",
             "Content-Length": str(len(raw)),
-            "X-Momamouse-Timestamp": ts,
-            "X-Momamouse-Signature": sign_event(secret, ts, raw),
+            "X-Timestamp": ts,
+            "X-Signature": sign_event(secret, ts, raw),
         }
-        status, text = _post(url, EVENTS_PATH, raw, headers)
+        status, text = _post(url, raw, headers)
     except PushConfigError as e:
         return False, str(e)
     except Exception as e:  # network errors, timeouts, TLS
@@ -128,8 +128,9 @@ def send_ping(app_settings: Dict[str, Any]) -> tuple[bool, str]:
     return send_event(app_settings, {"event": "ping"})
 
 
-def status_event(torrent_hash: str, client_ref: str, status: Dict[str, Any]) -> Dict[str, Any]:
-    return {"event": "torrent.status", "client_ref": client_ref, "torrent_hash": torrent_hash, "status": status}
+def status_event(remote_id: str, client_ref: str, status: Dict[str, Any]) -> Dict[str, Any]:
+    """status is in the Library API's shape: state, progress, eta_seconds & error"""
+    return {"event": "request.status", "client_ref": client_ref, "remote_id": (remote_id or "").lower(), "status": status}
 
 
 class StatusEventTracker:
@@ -179,8 +180,7 @@ def deliver_file(app_settings: Dict[str, Any], path: str, transfer: Dict[str, An
     if not has_client_ref(client_ref):
         return DeliveryResult("failed", "Only API requests with a client_ref can be delivered over HTTP")
     try:
-        url, secret = _config(app_settings)
-        _target(url, DELIVER_PATH)
+        url, secret = _config(app_settings, "push_deliver_url", "deliver")
     except PushConfigError as e:
         return DeliveryResult("failed", str(e))
 
@@ -193,18 +193,17 @@ def deliver_file(app_settings: Dict[str, Any], path: str, transfer: Dict[str, An
     headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": str(size),
-        "X-Momamouse-Client-Ref": client_ref,
-        "X-Momamouse-Filename": filename_header,
-        "X-Momamouse-Torrent-Hash": transfer.get("torrent_hash") or "",
-        "X-Momamouse-Timestamp": ts,
-        "X-Momamouse-Signature": sign_delivery(secret, ts, client_ref, filename_header, size),
+        "X-Client-Ref": client_ref,
+        "X-Filename": filename_header,
+        "X-Timestamp": ts,
+        "X-Signature": sign_delivery(secret, ts, client_ref, filename_header, size),
     }
-    if transfer.get("mam_torrent_id"):
-        headers["X-Momamouse-Mam-Id"] = str(transfer["mam_torrent_id"])
+    if transfer.get("torrent_hash"):
+        headers["X-Remote-Id"] = transfer["torrent_hash"].lower()
 
     try:
         with open(path, "rb") as f:
-            status, text = _post(url, DELIVER_PATH, f, headers, timeout=timeout)
+            status, text = _post(url, f, headers, timeout=timeout)
     except Exception as e:
         return DeliveryResult("retry", f"Could not deliver to the library app: {e}")
 

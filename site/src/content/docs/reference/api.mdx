@@ -7,7 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Momamouse has a small REST API so other apps (a library app, a script, a home dashboard) can search MAM and request books through it. The same list is served by your own instance at `/api/docs`.
+Momamouse has a small REST API so other apps (a script, a home dashboard) can search MAM and request books through it. The same list is served by your own instance at `/api/docs`.
+
+<Aside type="tip">
+Building support into a library app? Use the [Library API](/reference/library-api/) instead: it's versioned, has a neutral item shape and covers status pushes and deliveries.
+</Aside>
 
 ## Authentication
 
@@ -77,7 +81,7 @@ Momamouse downloads the torrent from MAM itself and adds it to the configured do
 | `mam_torrent_id` | this or `dl` | MAM torrent ID |
 | `dl` | this or `mam_torrent_id` | The `dl` hash from a search result |
 | `title`, `author`, `format`, `size_bytes` | optional | Stored in the downloads history |
-| `client_ref` | optional, ≤ 128 chars | Your own reference. Turns on [status events](/reference/push-protocol/#status-events), HTTP delivery and the import manifest for this torrent. |
+| `client_ref` | optional, ≤ 128 chars | Your own reference. Turns on [status events](/reference/library-api/#events), HTTP delivery and the import manifest for this torrent. |
 | `requested_by` | optional, ≤ 128 chars | Who asked for it, for the history |
 | `use_fl_wedge` | optional | Spend a freeleech wedge unless it's already free. Needs `mam_torrent_id`. |
 | `freeleech_only` | optional | Refuse torrents that aren't (known to be) freeleech |

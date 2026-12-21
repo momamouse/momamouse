@@ -16,6 +16,8 @@ import transfer_monitor as monitor
 import torrent_stats
 
 SECRET = "s3cr3t-value"
+EVENTS = "/api/v1/integrations/sources/3/events"
+DELIVER = "/api/v1/integrations/sources/3/deliver"
 HASH = "ab" * 20
 
 
@@ -61,7 +63,8 @@ def library():
 
 @pytest.fixture
 def settings(library):
-    return {"push_url": library.url + "/", "push_secret": SECRET, "import_delivery": "http"}
+    return {"push_events_url": library.url + EVENTS, "push_deliver_url": library.url + DELIVER,
+            "push_secret": SECRET, "import_delivery": "http"}
 
 
 def expected_event_signature(ts, raw):
@@ -79,22 +82,22 @@ def test_ping_is_signed_over_timestamp_and_raw_body(library, settings):
     ok, message = http_push.send_ping(settings)
     assert ok, message
     req = library.requests[0]
-    assert req["path"] == "/api/v1/momamouse/events"
+    assert req["path"] == EVENTS
     assert req["headers"]["Content-Type"] == "application/json"
     assert json.loads(req["body"]) == {"event": "ping"}
-    ts = req["headers"]["X-Momamouse-Timestamp"]
+    ts = req["headers"]["X-Timestamp"]
     assert abs(int(ts) - time.time()) < 5
-    assert req["headers"]["X-Momamouse-Signature"] == expected_event_signature(ts, req["body"])
+    assert req["headers"]["X-Signature"] == expected_event_signature(ts, req["body"])
 
 
-def test_base_url_path_prefix_is_kept(library):
-    ok, _ = http_push.send_ping({"push_url": library.url + "/library", "push_secret": SECRET})
+def test_events_url_is_used_as_given(library):
+    ok, _ = http_push.send_ping({"push_events_url": library.url + "/library/hook?source=7", "push_secret": SECRET})
     assert ok
-    assert library.requests[0]["path"] == "/library/api/v1/momamouse/events"
+    assert library.requests[0]["path"] == "/library/hook?source=7"
 
 
 def test_event_failure_reports_app_message_and_never_logs_secret(library, settings, caplog):
-    library.answers["/api/v1/momamouse/events"] = (401, {"error": "bad signature"})
+    library.answers[EVENTS] = (401, {"error": "bad signature"})
     ok, message = http_push.send_ping(settings)
     assert not ok and "401" in message and "bad signature" in message
     assert len(library.requests) == 1  # no retries
@@ -102,12 +105,13 @@ def test_event_failure_reports_app_message_and_never_logs_secret(library, settin
 
 
 def test_event_network_error_is_reported_not_raised():
-    ok, message = http_push.send_ping({"push_url": "http://127.0.0.1:9", "push_secret": SECRET})
+    ok, message = http_push.send_ping({"push_events_url": "http://127.0.0.1:9/events", "push_secret": SECRET})
     assert not ok and "Could not reach the library app" in message
 
 
-@pytest.mark.parametrize("cfg", [{}, {"push_url": "http://x"}, {"push_secret": SECRET},
-                                 {"push_url": "ftp://x", "push_secret": SECRET}])
+@pytest.mark.parametrize("cfg", [{}, {"push_events_url": "http://x"}, {"push_secret": SECRET},
+                                 {"push_events_url": "ftp://x", "push_secret": SECRET},
+                                 {"push_deliver_url": "http://x/deliver", "push_secret": SECRET}])
 def test_missing_or_bad_config(cfg):
     ok, message = http_push.send_ping(cfg)
     assert not ok and SECRET not in message
@@ -134,7 +138,7 @@ def test_tracker_sends_state_changes_and_throttled_progress():
     assert not tracker.observe(HASH, None, {"state": "seeding", "progress": 1})  # no client_ref
     assert not tracker.observe(HASH, "  ", {"state": "seeding", "progress": 1})
     assert [e["status"]["state"] for e in sent] == ["downloading"] * 3 + ["transferring"]
-    assert sent[0] == {"event": "torrent.status", "client_ref": ref, "torrent_hash": HASH,
+    assert sent[0] == {"event": "request.status", "client_ref": ref, "remote_id": HASH,
                        "status": {"state": "downloading", "progress": 0.10}}
 
 
@@ -150,29 +154,28 @@ TRANSFER = {"torrent_hash": HASH, "client_ref": "library:42", "mam_torrent_id": 
 
 
 def test_delivery_streams_file_with_signed_headers(library, settings, tmp_path):
-    library.answers["/api/v1/momamouse/deliver"] = (202, {"ok": True})
+    library.answers[DELIVER] = (202, {"ok": True})
     path = book(tmp_path)
     result = http_push.deliver_file(settings, path, TRANSFER)
     assert result.outcome == "transferred" and result.status == 202
     req = library.requests[0]
     h = req["headers"]
     name_header = quote(os.path.basename(path), safe="")
-    assert req["path"] == "/api/v1/momamouse/deliver"
+    assert req["path"] == DELIVER
     assert req["body"] == open(path, "rb").read()
     assert h["Content-Type"] == "application/octet-stream"
     assert h["Content-Length"] == str(os.path.getsize(path))
-    assert h["X-Momamouse-Client-Ref"] == "library:42"
-    assert h["X-Momamouse-Filename"] == name_header
-    assert h["X-Momamouse-Torrent-Hash"] == HASH
-    assert h["X-Momamouse-Mam-Id"] == "123"
-    assert h["X-Momamouse-Signature"] == expected_delivery_signature(
-        h["X-Momamouse-Timestamp"], "library:42", name_header, os.path.getsize(path))
+    assert h["X-Client-Ref"] == "library:42"
+    assert h["X-Filename"] == name_header
+    assert h["X-Remote-Id"] == HASH
+    assert not [k for k in h if k.lower().startswith("x-momamouse")]
+    assert h["X-Signature"] == expected_delivery_signature(
+        h["X-Timestamp"], "library:42", name_header, os.path.getsize(path))
 
 
-def test_delivery_without_mam_id_omits_header(library, settings, tmp_path):
-    library.answers["/api/v1/momamouse/deliver"] = (202, {})
-    http_push.deliver_file(settings, book(tmp_path), {"torrent_hash": HASH, "client_ref": "library:1"})
-    assert "X-Momamouse-Mam-Id" not in library.requests[0]["headers"]
+def test_delivery_needs_its_own_url(library, settings, tmp_path):
+    result = http_push.deliver_file(dict(settings, push_deliver_url=""), book(tmp_path, size=10), TRANSFER)
+    assert result.outcome == "failed" and "deliver URL" in result.message and not library.requests
 
 
 @pytest.mark.parametrize("status,outcome", [
@@ -181,7 +184,7 @@ def test_delivery_without_mam_id_omits_header(library, settings, tmp_path):
     (500, "retry"), (502, "retry"), (503, "retry"),
 ])
 def test_delivery_outcomes(library, settings, tmp_path, status, outcome):
-    library.answers["/api/v1/momamouse/deliver"] = (status, {"error": f"library says {status}"})
+    library.answers[DELIVER] = (status, {"error": f"library says {status}"})
     result = http_push.deliver_file(settings, book(tmp_path, size=10), TRANSFER)
     assert result.outcome == outcome
     if outcome == "failed":
@@ -189,7 +192,7 @@ def test_delivery_outcomes(library, settings, tmp_path, status, outcome):
 
 
 def test_delivery_network_error_retries(settings, tmp_path):
-    settings = dict(settings, push_url="http://127.0.0.1:9")
+    settings = dict(settings, push_deliver_url="http://127.0.0.1:9/deliver")
     assert http_push.deliver_file(settings, book(tmp_path, size=10), TRANSFER).outcome == "retry"
 
 
@@ -233,8 +236,8 @@ def run_monitor(monkeypatch, tmp_path, app_settings, complete=True):
     def status(h):
         row = torrent_stats.get_pending_db().get_transfer(h)
         transfer = row.get("transfer_status") if row else None
-        # as combine_torrent_status: a finished torrent still waiting to be imported is "transferring"
-        state = transfer if transfer in ("transferred", "failed") else ("transferring" if complete else "downloading")
+        # as library_status: a finished torrent still waiting to be imported is "transferring"
+        state = {"transferred": "delivered", "failed": "failed"}.get(transfer) or ("transferring" if complete else "downloading")
         return {"state": state, "progress": 1.0 if complete else 0.5, "transfer": transfer,
                 "client_ref": row.get("client_ref") if row else None, "error": None}
     monkeypatch.setattr(monitor, "torrent_status", status)
@@ -246,22 +249,23 @@ def events(library):
     return [json.loads(r["body"]) for r in library.requests if r["path"].endswith("/events")]
 
 
-def test_monitor_http_delivery_sends_transferring_then_transferred(library, settings, queue, tmp_path, monkeypatch):
-    library.answers["/api/v1/momamouse/deliver"] = (202, {"ok": True})
+def test_monitor_http_delivery_sends_transferring_then_delivered(library, settings, queue, tmp_path, monkeypatch):
+    library.answers[DELIVER] = (202, {"ok": True})
     queue.add_pending(HASH, title="Book", client_ref="library:42", mam_torrent_id="9")
     run_monitor(monkeypatch, tmp_path, settings)
 
     paths = [r["path"] for r in library.requests]
-    assert paths == ["/api/v1/momamouse/events", "/api/v1/momamouse/deliver", "/api/v1/momamouse/events"]
-    assert [e["status"]["state"] for e in events(library)] == ["transferring", "transferred"]
-    assert all(e["client_ref"] == "library:42" and e["torrent_hash"] == HASH for e in events(library))
+    assert paths == [EVENTS, DELIVER, EVENTS]
+    assert [e["status"]["state"] for e in events(library)] == ["transferring", "delivered"]
+    assert all(e["event"] == "request.status" and e["client_ref"] == "library:42" and e["remote_id"] == HASH
+               for e in events(library))
     row = queue.get_transfer(HASH)
     assert row["transfer_status"] == "transferred" and row["transferred_files"] == ["Book.epub"]
     assert not os.path.exists(tmp_path / "ingest")  # nothing copied to the folder
 
 
 def test_monitor_http_refusal_fails_transfer_with_app_message(library, settings, queue, tmp_path, monkeypatch):
-    library.answers["/api/v1/momamouse/deliver"] = (415, {"error": "unsupported format"})
+    library.answers[DELIVER] = (415, {"error": "unsupported format"})
     queue.add_pending(HASH, title="Book", client_ref="library:42")
     run_monitor(monkeypatch, tmp_path, settings)
     row = queue.get_transfer(HASH)
@@ -270,7 +274,7 @@ def test_monitor_http_refusal_fails_transfer_with_app_message(library, settings,
 
 
 def test_monitor_http_server_error_retries_then_fails(library, settings, queue, tmp_path, monkeypatch):
-    library.answers["/api/v1/momamouse/deliver"] = (503, {"error": "busy"})
+    library.answers[DELIVER] = (503, {"error": "busy"})
     queue.add_pending(HASH, title="Book", client_ref="library:42")
     run_monitor(monkeypatch, tmp_path, settings)
     deliveries = [r for r in library.requests if r["path"].endswith("/deliver")]
@@ -284,7 +288,7 @@ def test_monitor_folder_mode_copies_and_still_sends_events(library, settings, qu
     run_monitor(monkeypatch, tmp_path, dict(settings, import_delivery="folder"))
     assert os.path.exists(tmp_path / "ingest" / "Book.epub")
     assert not [r for r in library.requests if r["path"].endswith("/deliver")]
-    assert [e["status"]["state"] for e in events(library)] == ["transferring", "transferred"]
+    assert [e["status"]["state"] for e in events(library)] == ["transferring", "delivered"]
 
 
 def test_monitor_without_client_ref_uses_folder_and_sends_nothing(library, settings, queue, tmp_path, monkeypatch):
@@ -309,14 +313,15 @@ def test_new_settings_exist_with_defaults(tmp_path, monkeypatch):
     app = settings_module.SettingsDB().get_settings("app")
     assert app["import_delivery"] == "folder"
     assert app["import_manifest_suffix"] == ".momamouse.json"
-    assert app["push_url"] is None and app["push_secret"] is None
+    assert app["push_events_url"] is None and app["push_deliver_url"] is None and app["push_secret"] is None
+    assert "push_url" not in app
     info = settings_module.SettingsDB().settings_info
     assert info["push_secret"]["type"] == "secret"
     assert info["import_delivery"]["options"] == ["folder", "http"]
-    assert {info[k]["group"] for k in ("import_delivery", "push_url", "push_secret")} == {"Library Import"}
+    assert {info[k]["group"] for k in ("import_delivery", "push_events_url", "push_deliver_url", "push_secret")} == {"Library Import"}
 
 
-def test_test_button_pings_push_url(library, tmp_path, monkeypatch):
+def test_test_button_pings_events_url(library, tmp_path, monkeypatch):
     from flask import Flask, get_flashed_messages
     import settings as settings_module
 
@@ -329,10 +334,10 @@ def test_test_button_pings_push_url(library, tmp_path, monkeypatch):
     app.secret_key = "t"
     app.register_blueprint(settings_module.settings)
     with app.test_request_context("/settings/test-push", method="POST",
-                                  data={"push_url": library.url, "push_secret": SECRET}):
+                                  data={"push_events_url": library.url, "push_secret": SECRET}):
         view()
         assert "The library app received the test event" in get_flashed_messages()[0]
-    assert sent == [{"push_url": library.url, "push_secret": SECRET}]
+    assert sent == [{"push_events_url": library.url, "push_secret": SECRET}]
 
 
 @pytest.mark.parametrize("ok", [True, False])
@@ -349,7 +354,7 @@ def test_test_button_answers_json_for_fetch_so_form_keeps_values(library, tmp_pa
     app.secret_key = "t"
     app.register_blueprint(settings_module.settings)
     with app.test_request_context("/settings/test-push", method="POST", headers={"Accept": "application/json"},
-                                  data={"push_url": library.url, "push_secret": SECRET}):
+                                  data={"push_events_url": library.url, "push_secret": SECRET}):
         response = view()
         assert response.status_code == 200 and response.is_json
         assert response.get_json()["ok"] is ok

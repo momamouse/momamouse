@@ -138,9 +138,9 @@ Everything else is set on the Settings page.
 When a book requested through Momamouse finishes downloading, the transfer monitor picks the book file out of the torrent and hands it to your library app. There are two ways to do this:
 
 - **folder**: copy it into `/data/import`. API requests also get a small JSON manifest next to the book (the suffix is configurable) so the library app can match it back to the request.
-- **http**: send it to your library app's Push URL. Requests are signed with HMAC-SHA256 using the shared secret (`X-Momamouse-Signature`), so nothing needs to share a folder.
+- **http**: upload it to your library app's Deliver URL. Uploads are signed with HMAC-SHA256 using the shared secret, so nothing needs to share a folder.
 
-Anything requested through the API with a `client_ref` also gets status events (`torrent.status`) posted to `<push url>/api/v1/momamouse/events` as it downloads, so the requesting app can show progress.
+Library apps can search, request and follow downloads through the versioned [Library API](https://momamouse.mom/reference/library-api/) at `/api/library/v1`. Anything requested with a `client_ref` also gets signed status events posted to the app's Events URL as it downloads, so it can show progress.
 
 ## API
 

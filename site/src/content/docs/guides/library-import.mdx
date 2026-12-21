@@ -43,16 +43,10 @@ services:
 
 Set **Import Folder Path** to `/data/import` (the default) and mount the same host folder into your library app.
 
-When the download was requested [through the API](/reference/api/#add-a-torrent) with a `client_ref`, Momamouse also writes a small manifest next to the book so the library app can match it back to the request:
+When the download was requested [through the API](/reference/library-api/#request) with a `client_ref`, Momamouse also writes a small manifest next to the book so the library app can match it back to the request:
 
 ```json title="My Book.epub.momamouse.json"
-{
-  "action": "import",
-  "source": "momamouse",
-  "client_ref": "your-reference",
-  "mam_torrent_id": "123456",
-  "torrent_hash": "0123456789abcdef0123456789abcdef01234567"
-}
+{ "action": "import", "client_ref": "your-reference" }
 ```
 
 The file ending is the **Manifest File Suffix** setting, so it can match whatever your library app looks for.
@@ -62,19 +56,19 @@ The file ending is the **Manifest File Suffix** setting, so it can match whateve
 
 Momamouse uploads the book straight to your library app, so the two containers don't need a shared folder. Set **Delivery Method** to `http` and fill in:
 
-- **Push URL**: your library app's address as Momamouse reaches it, e.g. `http://library:8083`
+- **Deliver URL**: the full upload URL your library app shows you, as Momamouse reaches it
 - **Shared Secret**: the same secret as set in your library app
 
 Every upload is signed with the secret. HTTP delivery is only used for downloads requested through the API with a `client_ref`; anything else still goes to the import folder.
 
-See [Push protocol](/reference/push-protocol/) for what your library app needs to accept.
+See the [Library API](/reference/library-api/#deliveries) for what your library app needs to accept.
 
 </TabItem>
 </Tabs>
 
 ## Status events
 
-With a Push URL and secret set, Momamouse also sends a signed event to your library app whenever a download requested through the API changes state (downloading, seeding, transferring, transferred, failed) or makes progress. Your app can show live progress without polling. **Send test event** on the Library Import tab checks the connection.
+With an **Events URL** and secret set, Momamouse also sends a signed event to your library app whenever a download requested through the API changes state (queued, downloading, paused, transferring, delivered, done, failed) or makes progress. Your app can show live progress without polling. **Send test event** on the Library Import tab checks the connection.
 
 ## Keep Monitor Running
 

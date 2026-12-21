@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS app(
     import_monitor_keep_alive SMALLINT DEFAULT 1,
     import_delivery TEXT DEFAULT 'folder',
     import_manifest_suffix TEXT DEFAULT '.momamouse.json',
-    push_url TEXT DEFAULT NULL,
+    push_events_url TEXT DEFAULT NULL,
+    push_deliver_url TEXT DEFAULT NULL,
     push_secret TEXT DEFAULT NULL,
     telegram_bot_token TEXT DEFAULT NULL,
     telegram_chat_id TEXT DEFAULT NULL

@@ -69,8 +69,7 @@ def test_copy_writes_manifest_and_keeps_source(tmp_path):
     assert os.path.exists(src), "source must stay so the torrent keeps seeding"
     assert sorted(os.listdir(ingest)) == ["Book.epub", "Book.epub.momamouse.json"]
     with open(final + ".momamouse.json") as f:
-        assert json.load(f) == {"action": "import", "source": "momamouse", "client_ref": "req-1",
-                                "mam_torrent_id": "123", "torrent_hash": "ab" * 20}
+        assert json.load(f) == {"action": "import", "client_ref": "req-1"}
 
 
 def test_manifest_suffix_comes_from_settings(tmp_path):

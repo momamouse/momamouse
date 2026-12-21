@@ -103,6 +103,22 @@ class LocalDownloadsDB(BaseDB):
         finally:
             con.close()
 
+    def hash_for_client_ref(self, client_ref: str):
+        """Torrent hash of the newest download with this client_ref"""
+        con, cur = self.get_db_connection()
+        try:
+            cur.execute("""
+                SELECT torrent_hash FROM local_downloads WHERE client_ref = ? AND torrent_hash != 'unknown'
+                ORDER BY downloaded_at DESC LIMIT 1
+            """, (client_ref,))
+            row = cur.fetchone()
+            return row[0] if row else None
+        except Exception as e:
+            logger.error(f"Failed to look up client_ref: {e}")
+            return None
+        finally:
+            con.close()
+
     def get_download_count(self):
         """Get total number of downloads tracked"""
         con, cur = self.get_db_connection()
@@ -201,6 +217,20 @@ class PendingTransfersDB(BaseDB):
         except (TypeError, ValueError):
             row['transferred_files'] = []
         return row
+
+    def hash_for_client_ref(self, client_ref: str):
+        """Torrent hash of the newest queued import with this client_ref"""
+        con, cur = self.get_db_connection()
+        try:
+            cur.execute("SELECT torrent_hash FROM pending_transfers WHERE client_ref = ? ORDER BY added_at DESC LIMIT 1",
+                        (client_ref,))
+            row = cur.fetchone()
+            return row[0] if row else None
+        except Exception as e:
+            logger.error(f"Failed to look up client_ref: {e}")
+            return None
+        finally:
+            con.close()
 
     def get_all_pending(self, include_failed: bool = False):
         """Get all pending transfers (optionally include failed ones)"""
