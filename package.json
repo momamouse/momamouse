@@ -14,15 +14,15 @@
   "author": "momamouse",
   "license": "AGPL-3.0-only",
   "devDependencies": {
-    "@tailwindcss/forms": "^0.5.10",
-    "@tailwindcss/postcss": "^4.0.17",
-    "autoprefixer": "^10.4.21",
-    "flowbite": "^4.0.1",
+    "@tailwindcss/forms": "^0.5.11",
+    "@tailwindcss/postcss": "^4.3.5",
+    "autoprefixer": "^10.7.1",
+    "flowbite": "^5.0.0",
     "postcss": "^8.5.3",
-    "postcss-cli": "^11.0.1",
+    "postcss-cli": "^12.0.0",
     "tailwindcss": "^4.0.17"
   },
   "dependencies": {
-    "browser-sync": "^3.0.3"
+    "browser-sync": "^3.0.4"
   }
 }
