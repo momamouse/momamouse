@@ -1,0 +1,58 @@
+---
+title: Seedbox pinger
+description: Keep MAM up to date with your IP, especially behind a VPN.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+MAM only lets you seed from addresses it knows about. If your IP changes, the dynamic seedbox endpoint tells MAM the new one. Momamouse calls it on a schedule, so you stay connectable without thinking about it.
+
+The pinger is on by default and shows its status, current IP and next run on the home page. **Ping MAM** runs it straight away.
+
+## Choose the session type
+
+In MAM's **Preferences → Security**, turn on **Allow this session to set dynamic seedbox** for the session Momamouse uses.
+
+Then lock the session:
+
+- **ASN-locked** if your IP changes. Find your VPN provider's ASN on [ipinfo.io](https://ipinfo.io) and lock the session to it.
+- **IP-locked** only if your IP never changes.
+
+<Aside type="caution" title="VPN users: use an ASN lock">
+An IP-locked session breaks every time the VPN gives you a new IP. If your VPN rotates between providers or regions, make sure every ASN it can land on is allowed, or pin the VPN to servers on one ASN.
+</Aside>
+
+## Rate limits and scheduling
+
+MAM allows one update per hour over a rolling window. Momamouse pings every **65 minutes** to leave a safe buffer.
+
+If MAM answers with a rate limit (HTTP 429), Momamouse backs off for about 70 minutes on its own. Manual pings have a cooldown too, so the button can't get you rate-limited.
+
+## Cookie persistence
+
+Each `mam_id` stops working 30 days after MAM issues it. MAM sends a replacement with its responses and Momamouse saves it, so the session keeps going without you pasting in a new one. That's why the `mam_id` shown in Settings changes over time.
+
+If MAM rejects the session, a banner appears in Momamouse (and a [Telegram alert](/guides/notifications/), if set up). Automatic pings pause until you enter a new `mam_id`.
+
+## Common errors
+
+| Code | Message | Fix |
+| --- | --- | --- |
+| 403 | IP mismatch | Your session is IP-locked but your IP changed. Use an ASN lock instead. |
+| 403 | ASN mismatch | The current ASN isn't allowed. Add your VPN provider's ASN to the session. |
+| 403 | Invalid session / cookie | Create a new ASN-locked session on MAM and paste its `mam_id` into Settings. |
+| 403 | Non-API or not allowed | The session needs dynamic seedbox permission and an IP or ASN lock. |
+| 429 | Last change too recent | You're rate-limited. Momamouse waits and retries on its own. |
+
+## Connection history
+
+**Connection history** on the home page shows every ping with the IP and ASN MAM saw, whether it worked and what MAM said. The charts show how often pings succeed and what triggered them. You can filter by date and export to CSV.
+
+## Checklist
+
+- The session is **ASN-locked** if your IP changes
+- **Dynamic seedbox** permission is turned on for the session
+- The `mam_id` is set in **Settings → MAM Configuration**
+- Momamouse uses the **same internet connection** as your torrent client (see [Running behind a VPN](/start/install/#running-behind-a-vpn))

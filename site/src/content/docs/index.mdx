@@ -1,0 +1,133 @@
+---
+title: Momamouse
+description: A self-hosted companion for MyAnonamouse. Search, one-click downloads, a dynamic seedbox IP pinger, stats and bonus store automation, all in one place.
+template: splash
+editUrl: false
+lastUpdated: false
+hero:
+  title: Your MAM account, on autopilot
+  tagline: Momamouse is a self-hosted companion for MyAnonamouse. Search, send torrents straight to your download client, keep your seedbox IP up to date and keep an eye on your stats, all from one place.
+  image:
+    file: ../../assets/mark.svg
+    alt: The Momamouse mouse
+  actions:
+    - text: Get started
+      link: /start/install/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/momamouse/momamouse
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Shot from '../../components/Shot.astro';
+
+<div class="landing-shot">
+  <Shot name="overview" alt="Momamouse home page with account stats, the seedbox IP pinger and connection history charts" />
+</div>
+
+<CardGrid>
+  <Card title="Search MAM" icon="magnifier">
+    Basic and advanced search, filtered to the formats and languages you actually read.
+  </Card>
+  <Card title="One-click downloads" icon="cloud-download">
+    Straight to qBittorrent, Transmission, Deluge or rTorrent, with your category, tags and save path.
+  </Card>
+  <Card title="Dynamic seedbox IP" icon="random">
+    Keeps MAM up to date when your IP changes, even behind a VPN like Gluetun, without tripping the rate limit.
+  </Card>
+  <Card title="Stats" icon="analytics">
+    Ratio, bonus points, seeding health and everything you've downloaded, with charts and CSV export.
+  </Card>
+  <Card title="Bonus store automation" icon="star">
+    Keeps VIP topped up and turns spare points into upload credit, with a reserve and a daily cap.
+  </Card>
+  <Card title="Library Import" icon="open-book">
+    Hands finished books to your library app, through a shared folder or a signed HTTP push.
+  </Card>
+</CardGrid>
+
+<div class="feature-row">
+  <div>
+    <p class="kicker">Search & download</p>
+    ## Find it, click it, done
+
+    Results show size, seeders, format, language, freeleech and VIP at a glance. Hit **Download** and Momamouse fetches the torrent and adds it to your client with the right category and tags. No browser extensions, no saving `.torrent` files.
+
+    [How downloads work →](/guides/search-and-download/)
+  </div>
+  <Shot name="search" alt="Search results with format, language and freeleech tags and a download button per torrent" />
+</div>
+
+<div class="feature-row flip">
+  <div>
+    <p class="kicker">Seedbox pinger</p>
+    ## Stay connectable
+
+    If your IP changes, MAM needs to hear about it. Momamouse pings MAM's dynamic seedbox endpoint on a schedule that stays inside MAM's one-per-hour limit, keeps your session cookie fresh and tells you on Telegram if anything goes wrong.
+
+    [Set up the pinger →](/guides/seedbox-pinger/)
+  </div>
+  <Shot name="pinger-card" alt="Connection history charts and a table of every ping with IP, ASN and result" />
+</div>
+
+<div class="feature-row">
+  <div>
+    <p class="kicker">Stats</p>
+    ## Know where you stand
+
+    Ratio, bonus points, unsatisfied count and seeding health on one page, plus every torrent you've sent through Momamouse. Export it all to CSV whenever you like.
+
+    [Search & download →](/guides/search-and-download/#downloads-history)
+  </div>
+  <Shot name="stats-card" alt="Statistics page with ratio, seed bonus, a seeding status chart and recent downloads" />
+</div>
+
+<div class="feature-row flip">
+  <div>
+    <p class="kicker">Bonus store</p>
+    ## Spend points while you sleep
+
+    Buy VIP and upload credit by hand, or let Momamouse do it. It tops VIP up whenever a full week fits, converts the surplus into upload credit, never dips below your reserve and never spends more than your daily cap.
+
+    [Bonus store guide →](/guides/bonus-store/)
+  </div>
+  <Shot name="bonus-store-card" alt="Bonus store with bonus points, VIP time left, upload credit and purchase history" />
+</div>
+
+<div class="feature-row">
+  <div>
+    <p class="kicker">Settings</p>
+    ## No config files
+
+    Everything is set from the web UI: your MAM session, download client, automation, Library Import and Telegram alerts. Test buttons check each connection before you save.
+
+    [All settings →](/reference/settings/)
+  </div>
+  <Shot name="settings-card" alt="Settings page open on the Library Import tab" />
+</div>
+
+## Up and running in a minute
+
+```yaml title="docker-compose.yml"
+services:
+  momamouse:
+    image: ghcr.io/momamouse/momamouse:latest
+    container_name: momamouse
+    ports:
+      - 5000:5000
+    volumes:
+      - ./config:/config
+    restart: unless-stopped
+```
+
+<CardGrid>
+  <LinkCard title="Install" description="Docker Compose, image tags, volumes and environment." href="/start/install/" />
+  <LinkCard title="First run" description="Log in, set your MAM session and connect your download client." href="/start/first-run/" />
+</CardGrid>
+
+<p class="small-print">
+  Momamouse is free and open source. It isn't affiliated with or endorsed by MyAnonamouse, and it's meant for use on your own account within MAM's rules.<br />
+  The screenshots use made-up demo data.
+</p>

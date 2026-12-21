@@ -1,0 +1,14 @@
+---
+// Screenshot that follows the site theme, files live in public/images as <name>-dark/-light.webp
+interface Props {
+  name: string;
+  alt: string;
+  caption?: string;
+}
+const { name, alt, caption } = Astro.props;
+---
+<figure class="shot not-content">
+  <img class="shot-dark" src={`/images/${name}-dark.webp`} alt={alt} loading="lazy" decoding="async" />
+  <img class="shot-light" src={`/images/${name}-light.webp`} alt={alt} loading="lazy" decoding="async" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

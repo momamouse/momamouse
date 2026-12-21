@@ -1,13 +1,19 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-    <img src="docs/images/logo.svg" alt="Momamouse" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="site/public/images/logo-dark.svg">
+    <img src="site/public/images/logo.svg" alt="Momamouse" width="420">
   </picture>
 </p>
 
 <p align="center">
   A self-hosted companion for <a href="https://www.myanonamouse.net">MyAnonamouse</a>.<br>
   Search MAM, send torrents straight to your download client, keep your seedbox IP up to date and keep an eye on your stats, all from one place.
+</p>
+
+<p align="center">
+  <a href="https://momamouse.mom"><b>Website</b></a> ·
+  <a href="https://momamouse.mom/start/install/"><b>Install</b></a> ·
+  <a href="https://momamouse.mom/reference/api/"><b>API docs</b></a>
 </p>
 
 <p align="center">
@@ -18,8 +24,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.webp">
-    <img src="docs/images/overview-light.webp" alt="Momamouse home page with account stats, the seedbox IP pinger and connection history" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="site/public/images/overview-dark.webp">
+    <img src="site/public/images/overview-light.webp" alt="Momamouse home page with account stats, the seedbox IP pinger and connection history" width="900">
   </picture>
 </p>
 
@@ -40,8 +46,8 @@
 Results show format, language, freeleech & VIP at a glance. Hit Download and the torrent goes straight to your client.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.webp">
-  <img src="docs/images/search-light.webp" alt="Search results with format, language and freeleech tags and a download button per torrent">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/images/search-dark.webp">
+  <img src="site/public/images/search-light.webp" alt="Search results with format, language and freeleech tags and a download button per torrent">
 </picture>
 
 ### Stats
@@ -49,8 +55,8 @@ Results show format, language, freeleech & VIP at a glance. Hit Download and the
 Your seeding health, unsatisfied count and everything you've downloaded through Momamouse.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.webp">
-  <img src="docs/images/stats-light.webp" alt="Statistics page with ratio, seed bonus, a seeding status chart and recent downloads">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/images/stats-dark.webp">
+  <img src="site/public/images/stats-light.webp" alt="Statistics page with ratio, seed bonus, a seeding status chart and recent downloads">
 </picture>
 
 ### Bonus store
@@ -58,8 +64,8 @@ Your seeding health, unsatisfied count and everything you've downloaded through 
 Buy VIP and upload credit by hand, or let Momamouse do it for you. It never dips below your reserve and never spends more than your daily cap.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bonus-store-dark.webp">
-  <img src="docs/images/bonus-store-light.webp" alt="Bonus store with bonus points, VIP time left, upload credit and purchase history">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/images/bonus-store-dark.webp">
+  <img src="site/public/images/bonus-store-light.webp" alt="Bonus store with bonus points, VIP time left, upload credit and purchase history">
 </picture>
 
 ### Settings
@@ -67,8 +73,8 @@ Buy VIP and upload credit by hand, or let Momamouse do it for you. It never dips
 Everything is set from the web UI, no config files to edit.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.webp">
-  <img src="docs/images/settings-light.webp" alt="Settings page open on the Library Import tab">
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/images/settings-dark.webp">
+  <img src="site/public/images/settings-light.webp" alt="Settings page open on the Library Import tab">
 </picture>
 
 ## Install
@@ -141,6 +147,10 @@ Generate an API key on your profile page and send it in the `X-API-Key` header. 
 ```sh
 curl -H "X-API-Key: <your key>" http://localhost:5000/api/health
 ```
+
+## Website
+
+The website and docs at [momamouse.mom](https://momamouse.mom) live in [`site/`](site/), built with Astro & Starlight. `cd site && npm install && npm run dev` to work on them.
 
 ## Development
 

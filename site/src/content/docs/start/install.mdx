@@ -1,0 +1,106 @@
+---
+title: Install
+description: Run Momamouse with Docker Compose.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Momamouse runs as a single Docker container. Images are published to the GitHub container registry for `amd64` and `arm64`, so it runs on a regular server, a NAS or a Raspberry Pi.
+
+## Image tags
+
+| Tag | What you get |
+| --- | --- |
+| `latest` | The latest release. Use this one. |
+| `1.2.3`, `1.2` | A specific release, if you'd rather pin a version |
+| `dev` | Built from the newest change to the app on `main`. May break. |
+
+## Docker Compose
+
+<Steps>
+
+1. Create a folder for Momamouse and save this as `docker-compose.yml` in it:
+
+   ```yaml title="docker-compose.yml"
+   services:
+     momamouse:
+       image: ghcr.io/momamouse/momamouse:latest
+       container_name: momamouse
+       ports:
+         - 5000:5000
+       environment:
+         - TZ=Europe/London
+       volumes:
+         - ./config:/config
+         # Only needed for Library Import:
+         # - /path/to/your/downloads:/torrents:ro
+         # - /path/to/your/library/import:/data/import
+       restart: unless-stopped
+   ```
+
+2. Start it:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Open `http://<your-server>:5000` and carry on with [First run](/start/first-run/).
+
+</Steps>
+
+## Volumes
+
+| Path | What it's for |
+| --- | --- |
+| `/config` | Databases, settings & logs. Back this one up. |
+| `/torrents` | Your download client's save folder, read-only. Only needed for [Library Import](/guides/library-import/). |
+| `/data/import` | The folder your library app watches for new books. Only needed for Library Import in folder mode. |
+
+## Environment
+
+| Variable | Default | |
+| --- | --- | --- |
+| `TZ` | `UTC` | Your timezone, used for schedules & dates |
+| `WEB_UI_PORT` | `5000` | Port the web UI listens on inside the container. If you change it, change the right-hand side of `ports` too. |
+
+Everything else is set on the Settings page.
+
+## Running behind a VPN
+
+The seedbox pinger tells MAM which IP your torrent client is seeding from, so Momamouse should leave the house through the same connection as your client. If your client runs through Gluetun or a similar VPN container, run Momamouse in the same network:
+
+```yaml title="docker-compose.yml" ins={4}
+services:
+  momamouse:
+    image: ghcr.io/momamouse/momamouse:latest
+    network_mode: "service:gluetun"
+    volumes:
+      - ./config:/config
+```
+
+Drop the `ports` section from Momamouse and publish `5000` on the Gluetun container instead. The download client is then reachable on `127.0.0.1` from Momamouse.
+
+<Aside type="caution" title="Keep it private">
+Momamouse holds your MAM session. Keep it on your LAN or behind a VPN, don't expose port 5000 to the internet.
+</Aside>
+
+## Updating
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Settings and history live in `/config`, so they survive updates. Database changes between versions are migrated on start.
+
+## Building it yourself
+
+```sh
+git clone https://github.com/momamouse/momamouse.git
+cd momamouse
+docker build -t momamouse .
+```
+
+Then use `image: momamouse` in your compose file.

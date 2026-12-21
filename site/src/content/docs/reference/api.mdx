@@ -1,0 +1,130 @@
+---
+title: API
+description: Search MAM and request downloads from other apps.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Momamouse has a small REST API so other apps (a library app, a script, a home dashboard) can search MAM and request books through it. The same list is served by your own instance at `/api/docs`.
+
+## Authentication
+
+Each user generates their own API key on their **profile page**. Send it in a header:
+
+```http
+X-API-Key: your-api-key
+```
+
+or as a query parameter, `?api_key=your-api-key`. Requests are logged per user, and admins can see API usage in the admin panel.
+
+## Responses
+
+Every endpoint answers in the same shape:
+
+```json title="Success"
+{ "success": true, "timestamp": "2026-11-20T12:00:00.000000", "data": { } }
+```
+
+```json title="Error"
+{ "success": false, "timestamp": "2026-11-20T12:00:00.000000", "error": "Error message", "code": "ERROR_CODE" }
+```
+
+## Search
+
+`POST /api/search`
+
+```json
+{
+  "query": "pride and prejudice",
+  "formats": ["ebooks"],
+  "page": 1,
+  "search_scope": "both",
+  "search_filter": "all"
+}
+```
+
+| Field | | |
+| --- | --- | --- |
+| `query` | required | What to search for |
+| `formats` | `["ebooks"]` | Any of `ebooks`, `audiobooks`, `musicology`, `radio` |
+| `page` | `1` | 1-based page of 100 results |
+| `fetch_all` | `false` | Fetch every page at once |
+| `sort_type` | `default` | Sort order |
+| `search_scope` | `both` | `both`, `title` or `author` |
+| `search_filter` | `all` | `all`, `fl` (freeleech), `VIP` or `active` |
+
+Each result includes the torrent's `id`, `dl` hash and its `free`, `vip` and `fl_vip` flags. `data.found` and `pagination.total_results` are MAM's full result count; `data.total` is the number of rows returned.
+
+## Add a torrent
+
+`POST /api/torrents/add`
+
+Momamouse downloads the torrent from MAM itself and adds it to the configured download client.
+
+```json
+{
+  "mam_torrent_id": 123456,
+  "title": "Pride and Prejudice",
+  "author": "Jane Austen",
+  "client_ref": "your-reference"
+}
+```
+
+| Field | | |
+| --- | --- | --- |
+| `mam_torrent_id` | this or `dl` | MAM torrent ID |
+| `dl` | this or `mam_torrent_id` | The `dl` hash from a search result |
+| `title`, `author`, `format`, `size_bytes` | optional | Stored in the downloads history |
+| `client_ref` | optional, ≤ 128 chars | Your own reference. Turns on [status events](/reference/push-protocol/#status-events), HTTP delivery and the import manifest for this torrent. |
+| `requested_by` | optional, ≤ 128 chars | Who asked for it, for the history |
+| `use_fl_wedge` | optional | Spend a freeleech wedge unless it's already free. Needs `mam_torrent_id`. |
+| `freeleech_only` | optional | Refuse torrents that aren't (known to be) freeleech |
+
+The response has the torrent's `torrent_hash` (40 hex characters), `duplicate` (the client already had it), `client`, `category`, and `free` / `vip` (`null` when unknown).
+
+| Error code | Status | |
+| --- | --- | --- |
+| `MISSING_TORRENT`, `INVALID_TORRENT_ID`, `INVALID_DL` | 400 | Bad or missing torrent fields |
+| `VIP_ONLY` | 403 | The torrent is VIP-only and the account isn't VIP |
+| `DOWNLOADS_DISABLED` | 403 | Downloads are turned off in settings |
+| `NOT_FREELEECH`, `FREELEECH_UNKNOWN` | 409 | `freeleech_only` was set |
+| `DOWNLOAD_CLIENT_ERROR` | 502 | The download client refused or couldn't be reached |
+
+## Torrent status
+
+`GET /api/torrents/<hash>`
+
+Combines what the download client and the import queue know about a torrent:
+
+| Field | |
+| --- | --- |
+| `state` | `downloading`, `seeding`, `paused`, `transferring`, `transferred`, `failed` or `unknown` |
+| `progress` | 0 to 1 |
+| `eta_seconds` | or `null` |
+| `size_bytes` | or `null` |
+| `transfer` | `pending`, `transferred`, `failed` or `null` |
+| `transferred_files` | Files written to the import folder |
+| `error` | or `null` |
+
+## Everything else
+
+| Endpoint | | |
+| --- | --- | --- |
+| `GET /api/health` | no key | Health check |
+| `GET /api/docs` | no key | This list, as JSON |
+| `GET /api/status` | | System status and uptime percentage |
+| `GET /api/account` | | Cached MAM account stats |
+| `POST /api/refresh-stats` | | Refresh account stats from MAM |
+| `POST /api/ping-now` | | Run the seedbox pinger now |
+| `GET /api/next-scheduled-run` | | Next scheduled ping |
+| `GET /api/scheduler/status` | | Scheduler status and next run |
+| `GET /api/history` | | Connection history, last 50 |
+| `GET /api/history/<limit>` | | Connection history, up to 1000 |
+| `GET /api/export-as-csv` | | Last 100 connections as CSV |
+| `GET /api/export-as-csv/<start>/<end>` | | A date range (`YYYY-MM-DD`) as CSV |
+
+<Aside type="caution" title="Go easy">
+Every search and refresh is a request to MAM on your account. Cache what you can on your side and don't poll MAM-backed endpoints in a tight loop.
+</Aside>

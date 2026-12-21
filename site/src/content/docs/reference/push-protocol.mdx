@@ -1,0 +1,111 @@
+---
+title: Push protocol
+description: What a library app needs to accept Momamouse's status events and HTTP deliveries.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This page is for people adding Momamouse support to a library app. With a **Push URL** and **Shared Secret** set, Momamouse calls two endpoints on that URL:
+
+| Endpoint | Used for |
+| --- | --- |
+| `POST <push url>/api/v1/momamouse/events` | Status events for torrents requested with a `client_ref` |
+| `POST <push url>/api/v1/momamouse/deliver` | Uploading the book file when **Delivery Method** is `http` |
+
+Only torrents requested through the [API](/reference/api/#add-a-torrent) with a non-empty `client_ref` get events or HTTP delivery. The timeout is 5 seconds.
+
+## Status events
+
+```http
+POST /api/v1/momamouse/events
+Content-Type: application/json
+X-Momamouse-Timestamp: 1766325600
+X-Momamouse-Signature: sha256=…
+```
+
+```json
+{
+  "event": "torrent.status",
+  "client_ref": "your-reference",
+  "torrent_hash": "0123456789abcdef0123456789abcdef01234567",
+  "status": {
+    "state": "downloading",
+    "progress": 0.42,
+    "eta_seconds": 310,
+    "size_bytes": 1048576,
+    "transfer": null,
+    "transferred_files": [],
+    "error": null
+  }
+}
+```
+
+`status` has the same fields as [`GET /api/torrents/<hash>`](/reference/api/#torrent-status). An event is sent when the state changes, and while downloading at most every 10 seconds and only after at least 5% progress. Events aren't retried: if one is missed, the next one carries the full status, and your app can always ask `GET /api/torrents/<hash>`.
+
+**Send test event** in Settings sends `{"event": "ping"}`.
+
+Answer with any `2xx`.
+
+### Signature
+
+```
+sha256=HMAC_SHA256(secret, "<timestamp>." + raw_body) as hex
+```
+
+Use the raw request body exactly as received, before parsing the JSON.
+
+## Deliveries
+
+```http
+POST /api/v1/momamouse/deliver
+Content-Type: application/octet-stream
+Content-Length: 512000
+X-Momamouse-Client-Ref: your-reference
+X-Momamouse-Filename: Pride%20and%20Prejudice.epub
+X-Momamouse-Torrent-Hash: 0123456789abcdef0123456789abcdef01234567
+X-Momamouse-Mam-Id: 123456
+X-Momamouse-Timestamp: 1766325600
+X-Momamouse-Signature: sha256=…
+```
+
+The body is the book file itself, streamed. `X-Momamouse-Filename` is URL-encoded. `X-Momamouse-Mam-Id` is the MAM torrent ID and is left out when unknown.
+
+### Signature
+
+```
+sha256=HMAC_SHA256(secret, "<timestamp>.<client_ref>.<filename header>.<content length>") as hex
+```
+
+`<filename header>` is the URL-encoded value exactly as sent. The body isn't part of the signature, so the file can be streamed straight to disk.
+
+### What to answer
+
+| Status | Momamouse treats it as |
+| --- | --- |
+| `202` | Accepted, transfer done |
+| `409` | Already have it, transfer done |
+| other `4xx` | Failed, not retried |
+| `5xx`, timeouts, network errors | Retried, up to 3 attempts |
+
+## Checking signatures
+
+Reject anything where the signature doesn't match (compare in constant time) or the timestamp is more than a few minutes away from your clock.
+
+```python title="Python"
+import hashlib, hmac, time
+
+def valid(secret: str, timestamp: str, message: bytes, signature: str, max_skew: int = 300) -> bool:
+    if abs(time.time() - int(timestamp)) > max_skew:
+        return False
+    expected = "sha256=" + hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+# events:     message = f"{timestamp}.".encode() + raw_body
+# deliveries: message = f"{timestamp}.{client_ref}.{filename_header}.{content_length}".encode()
+```
+
+<Aside type="tip">
+Folder delivery doesn't need any of this: your app only has to watch the import folder, and optionally read the [manifest](/guides/library-import/#delivery-methods) to match books to requests.
+</Aside>

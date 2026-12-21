@@ -1,0 +1,43 @@
+---
+title: First run
+description: Log in, connect your MAM session and your download client.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<Steps>
+
+1. **Log in** with `admin` / `admin123`. Momamouse asks you to pick a new password straight away, nothing else works until you do.
+
+2. **Create a MAM session for Momamouse.** On MyAnonamouse go to **Preferences → Security** and create a new session:
+
+   - Lock it to your **ASN** if your IP changes (VPN, mobile or most home connections), or to your **IP** if it's fixed.
+   - Turn on **Allow this session to set dynamic seedbox**.
+
+   Copy the session's `mam_id` value. The [seedbox pinger guide](/guides/seedbox-pinger/) explains the choices in more detail.
+
+3. **Paste the `mam_id`** into the page Momamouse shows after your password change. You can change it later under **Settings → MAM Configuration** or on the home page.
+
+4. **Connect your download client** under **Settings → Download Client**: pick the client, fill in host, port and login, then press **Test** before saving. Turn on **Downloads Enabled** once the test passes.
+
+5. **Optional extras:**
+   - [Bonus store automation](/guides/bonus-store/) under Settings → Automation
+   - [Library Import](/guides/library-import/) if you run a library app
+   - [Telegram alerts](/guides/notifications/) so you hear about problems
+
+</Steps>
+
+<Aside type="tip" title="One session per tool">
+Give Momamouse its own MAM session. Don't share the `mam_id` with Prowlarr, Jackett or other tools: Momamouse keeps the session fresh by saving the new cookie MAM sends back, and two tools doing that with the same session will knock each other out.
+</Aside>
+
+## Users
+
+The `admin` account can create more users from the admin panel. There are two roles:
+
+- **admin**: everything, including settings, the bonus store and user management.
+- **user**: search, download and stats.
+
+Each user can generate their own [API key](/reference/api/) on their profile page.

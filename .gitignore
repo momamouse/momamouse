@@ -31,3 +31,7 @@ import_test
 settings.db
 momamouse.log.pytest_cache
 pre-release-todo-list.md
+
+# Website build output
+site/dist/
+site/.astro/

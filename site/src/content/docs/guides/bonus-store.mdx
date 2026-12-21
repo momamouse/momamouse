@@ -1,0 +1,38 @@
+---
+title: Bonus store
+description: Buy VIP and upload credit by hand or automatically.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+<Shot name="bonus-store" alt="Bonus store with bonus points, VIP time left, upload credit and purchase history" />
+
+The **Bonus store** page (admins only) shows your bonus points, VIP time left and what's been bought, and lets you buy VIP or upload credit with one click. Turn on automation under **Settings → Automation** and Momamouse does it for you.
+
+## VIP
+
+**Auto Purchase VIP** keeps VIP topped up. Whenever at least a week can be added, Momamouse buys the maximum MAM allows. MAM caps VIP at 90 days and sells a minimum of one week to automated buyers.
+
+Only Power Users and VIPs can buy VIP.
+
+## Upload credit
+
+**Auto Purchase Upload Credit** turns the points above your reserve into upload credit at 500 BP per GB, at most once per **Upload Credit Purchase Interval** (6 hours by default).
+
+MAM requires automated upload purchases to be at least 50 GB, so nothing is bought until 25,000 BP above the reserve have built up. VIP always goes first.
+
+## Safety limits
+
+| Setting | Default | |
+| --- | --- | --- |
+| Bonus Points Threshold | 5,000 | Automatic purchases never take your points below this. |
+| Daily Spending Cap | 100,000 | Automatic purchases never spend more than this in any 24 hours. Manual buys count towards it but aren't blocked by it. |
+
+Automation checks once an hour. Every purchase, automatic or manual, is listed in the purchase history with the points before and after.
+
+<Aside type="note" title="Store access check">
+Before turning automation on, **Check store access** shows whether MAM's store accepts requests from this session. It sends a single 1 GB request, which MAM always refuses from automated buyers. Getting that refusal proves the session works, and nothing is spent.
+</Aside>

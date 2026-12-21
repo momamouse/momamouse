@@ -1,0 +1,25 @@
+---
+title: Telegram alerts
+description: Get told when your MAM session or connection needs attention.
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Momamouse can message you on Telegram when:
+
+- MAM rejects your session, or it's about to expire
+- MAM can't be reached
+- things recover afterwards
+
+<Steps>
+
+1. Talk to [@BotFather](https://t.me/BotFather) on Telegram, send `/newbot` and follow the steps. Copy the token it gives you.
+2. Send any message to your new bot, so it's allowed to message you back.
+3. Find your chat ID: message [@userinfobot](https://t.me/userinfobot) and it replies with your ID. For a group, add the bot to the group and use the group's ID instead.
+4. Paste the token and chat ID into **Settings → Notifications** and press **Test**.
+
+</Steps>
+
+Leave the token empty to turn alerts off.

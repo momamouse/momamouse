@@ -1,0 +1,47 @@
+---
+title: Search & download
+description: Search MAM and send torrents straight to your download client.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+<Shot name="search" alt="Search results with format, language and freeleech tags and a download button per torrent" />
+
+## Searching
+
+The search bar at the top of every page searches the formats picked in **Settings → General** (ebooks by default). The advanced search page adds:
+
+- **Formats**: ebooks, audiobooks, musicology and radio
+- **Scope**: title, author or both
+- **Filter**: everything, freeleech only, VIP only or active torrents
+- **Sort order**, and fetching every page of results at once
+
+Turn on **Restrict Languages** under **Settings → Language & Display** to only see the languages you read.
+
+Each result shows its size, seeders, completed downloads, format, language and tags like **Freeleech** or **VIP**. The description opens inline.
+
+<Aside type="note" title="Easy on MAM">
+Identical searches are answered from a cache for 30 minutes (Result Cache Retention Interval), and nothing retries automatically, so browsing around doesn't add up to a pile of requests on your account.
+</Aside>
+
+## Downloading
+
+Press **Download** and Momamouse fetches the torrent from MAM itself and adds it to your client with the category, tags and save path from **Settings → Download Client**. If the client already has it, you're told instead of getting a duplicate.
+
+Supported clients:
+
+| Client | Notes |
+| --- | --- |
+| qBittorrent | Default port 8080. Category and tags supported. |
+| Transmission | Set **Client Path** if your RPC path isn't `/transmission/rpc`. |
+| Deluge | Uses the Deluge daemon (RPC). |
+| rTorrent | XML-RPC, set **Client Path** (often `/RPC2`). |
+
+Use **Test** on the Download Client tab to check the connection before saving. If the client is slow or remote, raise **Connection Timeout**.
+
+## Downloads history
+
+Every torrent sent through Momamouse is listed on the **Statistics** page with title, author, format, size, time and client, and can be exported to CSV.

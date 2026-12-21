@@ -1,0 +1,148 @@
+/* Momamouse colours, same tokens as the app */
+:root {
+  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Dark (default) */
+  --sl-color-accent-low: #0b3a2a;
+  --sl-color-accent: #4ade80;
+  --sl-color-accent-high: #ecfcca;
+  --sl-color-white: #ecf7f1;
+  --sl-color-gray-1: #d6e9df;
+  --sl-color-gray-2: #a3bdb1;
+  --sl-color-gray-3: #7d978b;
+  --sl-color-gray-4: #4b6358;
+  --sl-color-gray-5: #24382f;
+  --sl-color-gray-6: #111c18;
+  --sl-color-black: #0b1512;
+  --mm-glow: rgba(74, 222, 128, 0.14);
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #c6ead5;
+  --sl-color-accent: #065f46;
+  --sl-color-accent-high: #04261a;
+  --sl-color-white: #04261a;
+  --sl-color-gray-1: #0d3324;
+  --sl-color-gray-2: #24503d;
+  --sl-color-gray-3: #4d7462;
+  --sl-color-gray-4: #7fa592;
+  --sl-color-gray-5: #afdfc3;
+  --sl-color-gray-6: #e2f5ea;
+  --sl-color-gray-7: #f1faf5;
+  --sl-color-black: #ffffff;
+  --mm-glow: rgba(6, 95, 70, 0.1);
+}
+
+/* Screenshots that swap with the theme */
+.shot {
+  margin: 1.5rem 0;
+}
+.shot img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 0.9rem;
+}
+.shot-light {
+  display: none !important;
+}
+:root[data-theme='light'] .shot-light {
+  display: block !important;
+}
+:root[data-theme='light'] .shot-dark {
+  display: none !important;
+}
+.shot figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  text-align: center;
+}
+
+/* Landing page */
+[data-has-hero] .page {
+  background:
+    radial-gradient(60rem 30rem at 50% -8rem, var(--mm-glow), transparent 70%),
+    var(--sl-color-black);
+}
+[data-has-hero] .hero {
+  padding-bottom: 1rem;
+}
+[data-has-hero] .hero h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+[data-has-hero] .hero img {
+  filter: drop-shadow(0 1.5rem 3rem rgba(4, 38, 26, 0.45));
+}
+.landing-shot {
+  max-width: 72rem;
+  margin: 0 auto 2rem;
+}
+.landing-shot img {
+  box-shadow: 0 2rem 5rem -1.5rem rgba(0, 0, 0, 0.55);
+}
+.feature-row {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  margin: 4rem 0;
+}
+@media (min-width: 60rem) {
+  .feature-row {
+    grid-template-columns: 2fr 3fr;
+  }
+  .feature-row.flip {
+    grid-template-columns: 3fr 2fr;
+  }
+  .feature-row.flip > :first-child {
+    order: 2;
+  }
+}
+.feature-row h2 {
+  margin-top: 0;
+}
+.feature-row .shot {
+  margin: 0;
+}
+.kicker {
+  color: var(--sl-color-accent);
+  font-weight: 600;
+  font-size: var(--sl-text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.small-print {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  text-align: center;
+}
+
+/* Cards in brand green instead of Starlight's rainbow */
+.card-grid > .card {
+  --sl-card-border: var(--sl-color-accent);
+  --sl-card-bg: var(--sl-color-accent-low);
+  border-color: var(--sl-color-gray-5);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+.card-grid > .card .icon {
+  color: var(--sl-color-accent);
+}
+.card-grid > .card .title {
+  font-weight: 600;
+}
+.sl-link-card {
+  border-radius: 0.9rem;
+}
+.site-title img {
+  height: 1.9rem;
+}
+@media (max-width: 50rem) {
+  [data-has-hero] .hero img {
+    max-width: 11rem;
+  }
+  .site-title img {
+    height: 1.6rem;
+  }
+}

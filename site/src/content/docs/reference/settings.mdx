@@ -1,0 +1,99 @@
+---
+title: Settings
+description: Every setting on the Settings page and what it does.
+sidebar:
+  order: 1
+---
+
+import Shot from '../../../components/Shot.astro';
+
+Everything is set from **Settings** in the web UI (admins only). Changes apply after you press **Save changes**, and **Restore defaults** resets everything except your MAM ID and download client connection details.
+
+<Shot name="settings" alt="Settings page open on the Library Import tab" />
+
+## General
+
+| Setting | Default | |
+| --- | --- | --- |
+| Formats Searched for by Default | Ebooks | What the search bar at the top looks for: ebooks, audiobooks, musicology, radio. |
+| Log Level | info | `debug` logs much more, useful when something's wrong. |
+| Disable Animated Backgrounds | off | Static backgrounds, for low-power devices. |
+| Disable 'Momamouse says...' Messages | off | Hides the random quote at the bottom of each page. |
+| Disable Tutorial Banner Messages | off | Hides the seedbox tutorial banner. |
+
+## Automation
+
+See the [bonus store guide](/guides/bonus-store/).
+
+| Setting | Default | |
+| --- | --- | --- |
+| Auto Purchase VIP | off | Keeps VIP topped up. Power Users and VIPs only. |
+| Auto Purchase Upload Credit | off | Turns surplus points into upload credit, 50 GB at a time. |
+| Upload Credit Purchase Interval | 6 hours | Minimum time between automatic upload purchases. |
+| Bonus Points Threshold | 5,000 | Automatic purchases never go below this. |
+| Daily Spending Cap | 100,000 | Most automatic purchases can spend in 24 hours. |
+
+## Language & Display
+
+| Setting | Default | |
+| --- | --- | --- |
+| Restrict Languages in Search Results | off | Only show the languages below. |
+| Desired Languages | ENG | Languages to keep in search results. |
+| Date Format | DD.MM.YYYY | Or MM.DD.YYYY. |
+
+## Session & Security
+
+| Setting | Default | |
+| --- | --- | --- |
+| Remember Me Session Length | 14 days | How long "Remember me" keeps you logged in. |
+| Time to Wait Between Failed Logins | 300 seconds | Lockout after a failed login. |
+
+## MAM Configuration
+
+| Setting | Default | |
+| --- | --- | --- |
+| Enable MAM Pinger Service | on | The [seedbox pinger](/guides/seedbox-pinger/). |
+| MAM Session ID (`mam_id`) | | Your session cookie from MAM's Preferences → Security. Momamouse updates it as MAM rotates it. |
+| MAM Stats Update Interval | 3600 seconds | How often account stats are refreshed. |
+| Result Cache Retention Interval | 1800 seconds | How long identical searches are answered from the cache. |
+| Max MAM Session Age | 3600 seconds | How long cached MAM session cookies are kept before they're dropped. |
+
+## Download Client
+
+See [search & download](/guides/search-and-download/#downloading).
+
+| Setting | Default | |
+| --- | --- | --- |
+| Downloads Enabled | off | Turn on once the client test passes. |
+| Client Type | qBittorrent | qBittorrent, Transmission, Deluge or rTorrent. |
+| Client Host Address | | e.g. `192.168.1.10`, or `127.0.0.1` if Momamouse shares the client's VPN network. |
+| Client Port | | 8080 for qBittorrent by default. |
+| Client Username / Password | | Your client's login. |
+| Client Path | | Transmission RPC path (`/transmission/rpc`) or rTorrent XML-RPC path (often `/RPC2`). |
+| Client Category | | Category new torrents get. Library Import only picks up this category. |
+| Client Tags | | Comma-separated, no spaces. |
+| Save Path | | Optional, as your download client sees it. |
+| Connection Timeout | 10 seconds | Raise it for slow or remote clients. |
+
+## Library Import
+
+See the [Library Import guide](/guides/library-import/).
+
+| Setting | Default | |
+| --- | --- | --- |
+| Enable Library Import | off | Start the transfer monitor. |
+| Import Folder Path | `/data/import` | Where books are copied in folder mode. |
+| Keep Monitor Running | on | Keep the monitor running while idle. |
+| Delivery Method | folder | `folder` or `http`. |
+| Manifest File Suffix | `.momamouse.json` | Ending of the manifest written next to API-requested books. |
+| Push URL | | Your library app's address, for HTTP delivery and status events. |
+| Shared Secret | | Signs every event and upload. |
+
+## Notifications
+
+See [Telegram alerts](/guides/notifications/).
+
+| Setting | Default | |
+| --- | --- | --- |
+| Telegram Bot Token | | From @BotFather. Empty turns alerts off. |
+| Telegram Chat ID | | Who the bot messages. |
