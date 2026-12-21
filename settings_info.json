@@ -1,0 +1,295 @@
+{
+    "ping_mam_enabled":{
+        "group":"MAM Configuration",
+        "type":"toggle",
+        "label":"Enable MAM Pinger Service",
+        "desc":"<b>Enabled by default.</b> When enabled, Momamouse pings MAM once per hour via the dynamicSeedbox API endpoint.<br><br><b>Benefits:</b><ul class='list-disc ml-5 mt-2 space-y-1'><li>Ensures you remain connectable to MAM</li><li>Keeps your current IP registered with MAM</li><li>Essential for dynamic IP addresses (VPN/proxy users)</li></ul><p class='mt-2'><b>Important:</b> If using Gluetun or similar VPN management, ensure Momamouse is connected to the same VPN network.</p>"
+    },
+    "mam_id":{
+        "group":"MAM Configuration",
+        "type":"text",
+        "label":"MAM Session ID (mam_id)",
+        "desc":"Paste your MyAnonamouse session cookie value here. This is the 'mam_id' value from Preferences → Security in MAM. Leave blank to set later.",
+        "placeholder":"Paste your MAM_ID"
+    },
+    "search_bar_formats":{
+        "group":"General",
+        "type":"multiselect",
+        "label":"Formats Searched for by Default",
+        "desc":"Select the Formats you would like the global Search Bar to look for by default (just Ebook by default)",
+        "multi":true,
+        "options":[
+            "Ebooks",
+            "Audiobooks",
+            "Musicology",
+            "Radio"
+        ]
+    },
+    "disable_animations":{
+        "group":"General",
+        "type":"toggle",
+        "label":"Disable Animated Backgrounds",
+        "desc":"Disabled by default. When enabled, animated gradient backgrounds will be replaced with static gradients for better performance on low-power devices. <b>Recommended for GPU-less laptops or if you experience performance issues.</b> Changes take effect immediately after saving."
+    },
+    "disable_momamouse_says":{
+        "group":"General",
+        "type":"toggle",
+        "label":"Disable 'Momamouse says...' Messages",
+        "desc":"Disabled by default. When enabled, the 'Momamouse says...' footer with random welcome messages will be hidden on all pages. <b>You can still dismiss the message temporarily on any page using the × button - it will reappear on the next page load unless you enable this setting.</b>"
+    },
+    "disable_tutorial_messages":{
+        "group":"General",
+        "type":"toggle",
+        "label":"Disable Tutorial Banner Messages",
+        "desc":"Disabled by default. When enabled, the MAM Dynamic Seedbox tutorial banner will be hidden on all pages. <b>You can still dismiss the banner temporarily on any page using the × button - it will reappear on the next page load unless you enable this setting.</b>"
+    },
+    "auto_purchase_vip":{
+        "group":"Automation",
+        "type":"toggle",
+        "label":"Auto Purchase VIP Status (must have already achieved Power User status)",
+        "desc":"Disabled by default. When enabled, Momamouse keeps your VIP topped up: whenever at least a week can be added (MAM caps VIP at 90 days and sells a minimum of one week to automated buyers), it buys the maximum, as long as your Bonus Points stay above the Minimum Bonus. Only Power Users and VIPs can buy VIP."
+    },
+    "auto_purchase_upload":{
+        "group":"Automation",
+        "type":"toggle",
+        "label":"Auto Purchase Upload Credit",
+        "desc":"Disabled by default. When enabled, Momamouse converts the Bonus Points above your Minimum Bonus into upload credit (500 BP per GB), once per interval set below. MAM requires automated purchases of at least 50 GB, so nothing is bought until 25,000 BP above the minimum have built up. VIP purchases go first."
+    },
+    "upload_purchase_interval_hours":{
+        "group":"Automation",
+        "type":"int",
+        "label":"Upload Credit Purchase Interval (hours)",
+        "desc":"Default 6. The minimum time between automatic upload credit purchases.",
+        "depends_on":"auto_purchase_upload"
+    },
+    "minimum_bonus":{
+        "group":"Automation",
+        "type":"int",
+        "label":"Bonus Points Threshold",
+        "desc":"Default 5,000. Automatic purchases never take your Bonus Points below this."
+    },
+    "daily_spend_cap":{
+        "group":"Automation",
+        "type":"int",
+        "label":"Daily Spending Cap (Bonus Points)",
+        "desc":"Default 100,000. Automatic purchases never spend more than this in any 24 hours, as a safety net. Manual purchases from the Bonus Store page count towards it but aren't blocked by it."
+    },
+    "restrict_languages":{
+        "group":"Language & Display",
+        "type":"toggle",
+        "label":"Restrict Languages in Search Results",
+        "desc":"Disabled by default, when enabled, Momamouse will restrict search results to those languages desired by the user"
+    },
+    "desired_languages":{
+        "group":"Language & Display",
+        "type":"multiselect",
+        "label":"Desired Languages",
+        "desc":"Select the languages you wish to appear in search results here. Default ENG",
+        "multi":true,
+        "options":[
+            "ENG",
+            "DEU",
+            "FRA",
+            "BEL",
+            "ESP"
+        ],
+        "depends_on":"restrict_languages"
+    },
+    "log_level":{
+        "group":"General",
+        "type":"dropdown",
+        "label":"Log Level",
+        "desc":"Select the Log-Level desired for the applications logs",
+        "multi":false,
+        "options":[
+            "info",
+            "debug"
+        ]
+    },
+    "remember_me_session_length":{
+        "group":"Session & Security",
+        "type":"int",
+        "label":"Remember Me Session Length",
+        "desc":"Set here the number of days Remember Me Session Tokens should last before expiring (Default 14 Days)"
+    },
+    "date_format":{
+        "group":"Language & Display",
+        "type":"dropdown",
+        "label":"Date Format",
+        "desc":"Select the format you would like dates to appear in. DD.MM.YYYY by default",
+        "multi":false,
+        "options":[
+            "DD.MM.YYYY",
+            "MM.DD.YYYY"
+        ]
+    },
+    "stats_update_interval":{
+        "group":"MAM Configuration",
+        "type":"int",
+        "label":"MAM Stats Update Interval",
+        "desc":"Default 3600sec (1 Hour)"
+    },
+    "result_cache_interval":{
+        "group":"MAM Configuration",
+        "type":"int",
+        "label":"Result Cache Retention Interval",
+        "desc":"Default 1800sec (1/2 Hour)"
+    },
+    "time_between_failed_logins":{
+        "group":"Session & Security",
+        "type":"int",
+        "label":"Time to Wait Between Failed Logins",
+        "desc":"Default 300sec (5 Min)"
+    },
+    "max_session_age":{
+        "group":"MAM Configuration",
+        "type":"int",
+        "label":"Max MAM Session Age",
+        "desc":"Default 3600sec (1 Hour)"
+    },
+    "downloads_enabled":{
+        "group":"Download Client",
+        "type":"toggle",
+        "label":"Downloads Enabled",
+        "desc":"Disabled by default"
+    },
+    "client_type":{
+        "group":"Download Client",
+        "type":"dropdown",
+        "label":"Client Type",
+        "desc":"Which client Momamouse sends torrents to. qBittorrent is the default.",
+        "multi":false,
+        "options":[
+            "qBittorrent",
+            "Transmission",
+            "Deluge",
+            "rTorrent"
+        ]
+    },
+    "client_host":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Client Host Address",
+        "desc":"Enter the Host Address the desired client is running on e.g. 192.168.0.1 (if the client & Momamouse are running on the same Gluetun network, use 127.0.0.1)",
+        "placeholder":"E.g. 127.0.0.1"
+    },
+    "client_port":{
+        "group":"Download Client",
+        "type":"int",
+        "label":"Client Port",
+        "desc":"Enter the port the desired Client is running on (8080 by default for qBittorrent)"
+    },
+    "client_username":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Client Username",
+        "desc":"Enter here the Username required to login to the desired Client",
+        "placeholder":"E.g. admin"
+    },
+    "client_password":{
+        "group":"Download Client",
+        "type":"secret",
+        "label":"Client Password",
+        "desc":"Enter here the Password required to login to the desired Client with the Username above",
+        "placeholder":"E.g. admin123"
+    },
+    "client_path":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Client Path (Transmission & rTorrent only)",
+        "desc":"Specifies the RPC endpoint path of a Transmission server (default: /transmission/rpc) or the XML-RPC endpoint of an rTorrent server (default: /RPC2 when using the SCGI interface with a web server)",
+        "placeholder":"E.g. /RPC2"
+    },
+    "client_category":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Client Category",
+        "desc":"Enter the name of the Category torrents should be added to in the chosen client. <b>Also used by Library Import:</b> When Library Import is enabled, only completed torrents with this exact category will be automatically copied to the import folder.",
+        "placeholder":"E.g. books"
+    },
+    "client_tags":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Client Tags",
+        "desc":"Tags for torrents added to your client. Separate tags with commas, no spaces.",
+        "placeholder":"E.g. myanonamouse,momamouse"
+    },
+    "save_path":{
+        "group":"Download Client",
+        "type":"text",
+        "label":"Specify a Save Path (Optional)",
+        "desc":"Enter a Save Path for your downloaded files to go to (relative to your download client's environment)",
+        "placeholder":"E.g. /books"
+    },
+    "client_connection_timeout":{
+        "group":"Download Client",
+        "type":"int",
+        "label":"Connection Timeout (seconds)",
+        "desc":"Set the timeout duration for testing download client connections. Default is 10 seconds. Increase if your client is slow to respond or on a remote network."
+    },
+    "import_enabled":{
+        "group":"Library Import",
+        "type":"toggle",
+        "label":"Enable Library Import",
+        "desc":"<b>Disabled by default.</b> When enabled, Momamouse automatically monitors your download client for completed torrents and copies them to a shared folder for your library app to import.<br><br><b>How it works:</b><ul class='list-disc ml-5 mt-2 space-y-1'><li>Polls your download client every 30 seconds for completed torrents</li><li>Filters by the Client Category configured in Download Client settings</li><li>Copies ebook files to the shared ingest folder</li><li>Your library app picks up and imports the files</li><li>Supports qBittorrent, Transmission, Deluge, and rTorrent</li></ul><p class='mt-2'><b>Requirements:</b> Both Momamouse and your library app must have access to the same shared volume path (e.g., /data/import)</p>"
+    },
+    "import_path":{
+        "group":"Library Import",
+        "type":"text",
+        "label":"Import Folder Path",
+        "desc":"Path to the shared folder where completed ebook files will be copied. This folder must be accessible by both Momamouse and your library app. <b>Default:</b> /data/import<br><br><b>Important:</b> Make sure this path matches a bind mount in your docker-compose.yml",
+        "placeholder":"/data/import"
+    },
+    "import_monitor_keep_alive":{
+        "group":"Library Import",
+        "type":"toggle",
+        "label":"Keep Monitor Running",
+        "desc":"<b>Enabled by default.</b> When enabled, the transfer monitor stays running as a persistent background service even when the queue is empty. It will sleep for 60 seconds between checks when idle.<br><br><b>Benefits:</b><ul class='list-disc ml-5 mt-2 space-y-1'><li>Always ready to process new downloads immediately</li><li>Single long-running process (simpler than spawn-on-demand)</li><li>Minimal resource usage when idle</li></ul><p class='mt-2'>If disabled, the monitor will exit when the queue is empty and restart automatically when new torrents are added.</p>"
+    },
+    "import_delivery":{
+        "group":"Library Import",
+        "type":"dropdown",
+        "label":"Delivery Method",
+        "desc":"<b>folder</b> (default): copy each finished book into the shared ingest folder above. <b>http</b>: send it straight to your library app over HTTP (Push URL and shared secret below), so the two containers don't need a shared folder. HTTP delivery is only used for downloads requested through the API with a client_ref; anything else still goes to the folder.",
+        "multi":false,
+        "options":[
+            "folder",
+            "http"
+        ]
+    },
+    "import_manifest_suffix":{
+        "group":"Library Import",
+        "type":"text",
+        "label":"Manifest File Suffix",
+        "desc":"Ending of the small JSON file written next to each book in folder mode when the download was requested through the API with a client_ref. Your library app reads it to match the book to the request. <b>Default:</b> .momamouse.json",
+        "placeholder":".momamouse.json"
+    },
+    "push_url":{
+        "group":"Library Import",
+        "type":"text",
+        "label":"Push URL",
+        "desc":"Your library app's address as Momamouse reaches it, without a trailing slash, e.g. http://library:8083. With a shared secret set, Momamouse tells it about every status change of downloads requested through the API with a client_ref, so it can show progress straight away.",
+        "placeholder":"http://library:8083"
+    },
+    "push_secret":{
+        "group":"Library Import",
+        "type":"secret",
+        "label":"Shared Secret",
+        "desc":"The same secret as set in your library app. Momamouse signs every event and delivery with it, so the app only accepts messages from this Momamouse.",
+        "placeholder":"Paste the secret from your library app"
+    },
+    "telegram_bot_token":{
+        "group":"Notifications",
+        "type":"secret",
+        "label":"Telegram Bot Token",
+        "desc":"Token of the Telegram bot that sends Momamouse alerts (from @BotFather). Alerts are sent when the MAM session is rejected or expiring, when MAM can't be reached, and when things recover. Leave blank to disable.",
+        "placeholder":"123456789:ABC..."
+    },
+    "telegram_chat_id":{
+        "group":"Notifications",
+        "type":"text",
+        "label":"Telegram Chat ID",
+        "desc":"The chat (or user) ID the bot sends alerts to.",
+        "placeholder":"123456789"
+    }
+}

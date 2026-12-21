@@ -1,0 +1,349 @@
+{% extends 'admin/base.html' %}
+
+{% block head_css %}
+{{ super() }}
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg"/>
+<link rel="shortcut icon" href="/static/icons/favicon.svg"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<style>
+    /* Dark theme for admin panel */
+    body { 
+        background-color: #1d1d1d !important; 
+        color: whitesmoke !important;
+    }
+    
+    /* Main content area */
+    .admin-content, .container-fluid {
+        background-color: #1d1d1d !important;
+    }
+    
+    /* Cards */
+    .card {
+        background-color: #2a2a2a !important;
+        box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
+        border: 1px solid #3a3a3a !important;
+        color: whitesmoke !important;
+        border-radius: 0.5rem !important;
+    }
+    .card-body {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+    }
+    .card-header {
+        background-color: #3b4544 !important;
+        color: whitesmoke !important;
+        border-bottom: 1px solid #3a3a3a !important;
+    }
+    
+    /* Tables */
+    .table {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .table thead th {
+        background-color: #3b4544 !important;
+        color: whitesmoke !important;
+        border-color: #3a3a3a !important;
+    }
+    .table tbody tr {
+        background-color: #2a2a2a !important;
+        border-color: #3a3a3a !important;
+    }
+    .table tbody tr:hover {
+        background-color: #333333 !important;
+    }
+    .table td, .table th {
+        border-color: #3a3a3a !important;
+        color: whitesmoke !important;
+    }
+    .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #2e2e2e !important;
+    }
+    
+    /* Forms and inputs */
+    .form-control {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .form-control:focus {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+        border-color: #37835d !important;
+        box-shadow: 0 0 0 0.2rem rgba(55, 131, 93, 0.25);
+    }
+    input[type="text"], input[type="email"], input[type="password"], 
+    input[type="number"], input[type="date"], input[type="datetime-local"],
+    input[type="search"], textarea, select {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    
+    .form-group label {
+        color: whitesmoke !important;
+        font-weight: 500;
+    }
+    
+    .help-block, .form-text {
+        color: #9ca99d !important;
+    }
+    
+    /* Checkboxes and radios */
+    input[type="checkbox"], input[type="radio"] {
+        accent-color: #37835d;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background-color: #37835d !important;
+        border-color: #37835d !important;
+        color: white !important;
+        border-radius: 0.5rem !important;
+        font-weight: 500 !important;
+        transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+        background-color: #2d6b4a !important;
+        border-color: #2d6b4a !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-secondary, .btn-default {
+        background-color: #3b4544 !important;
+        border-color: #3b4544 !important;
+        color: whitesmoke !important;
+        border-radius: 0.5rem !important;
+    }
+    .btn-secondary:hover, .btn-default:hover {
+        background-color: #4a5554 !important;
+        border-color: #4a5554 !important;
+    }
+    
+    .btn-success {
+        background-color: #37835d !important;
+        border-color: #37835d !important;
+        border-radius: 0.5rem !important;
+    }
+    
+    .btn-danger {
+        background-color: #c74a4a !important;
+        border-color: #c74a4a !important;
+        border-radius: 0.5rem !important;
+    }
+    
+    .btn-warning {
+        background-color: #d4a574 !important;
+        border-color: #d4a574 !important;
+        color: #1d1d1d !important;
+        border-radius: 0.5rem !important;
+    }
+    
+    .btn-info {
+        background-color: #5ba3c7 !important;
+        border-color: #5ba3c7 !important;
+        border-radius: 0.5rem !important;
+    }
+    
+    /* Pagination */
+    .pagination {
+        background-color: #2a2a2a !important;
+    }
+    .page-link {
+        background-color: #3b4544 !important;
+        color: whitesmoke !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .page-link:hover {
+        background-color: #4a5554 !important;
+        color: whitesmoke !important;
+    }
+    .page-item.active .page-link {
+        background-color: #37835d !important;
+        border-color: #37835d !important;
+    }
+    .page-item.disabled .page-link {
+        background-color: #2a2a2a !important;
+        color: #666 !important;
+    }
+    
+    /* Badges */
+    .badge-success {
+        background-color: #37835d !important;
+    }
+    .badge-danger {
+        background-color: #c74a4a !important;
+    }
+    .badge-warning {
+        background-color: #d4a574 !important;
+        color: #1d1d1d !important;
+    }
+    .badge-info {
+        background-color: #5ba3c7 !important;
+    }
+    .badge-secondary {
+        background-color: #3b4544 !important;
+    }
+    
+    /* Modals */
+    .modal-content {
+        background-color: #2a2a2a !important;
+        color: whitesmoke !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .modal-header {
+        background-color: #3b4544 !important;
+        border-bottom: 1px solid #3a3a3a !important;
+    }
+    .modal-footer {
+        border-top: 1px solid #3a3a3a !important;
+    }
+    
+    /* Alerts */
+    .alert {
+        border-radius: 0.5rem !important;
+    }
+    .alert-success {
+        background-color: #37835d !important;
+        border-color: #37835d !important;
+        color: white !important;
+    }
+    .alert-danger {
+        background-color: #c74a4a !important;
+        border-color: #c74a4a !important;
+        color: white !important;
+    }
+    .alert-warning {
+        background-color: #d4a574 !important;
+        border-color: #d4a574 !important;
+        color: #1d1d1d !important;
+    }
+    .alert-info {
+        background-color: #5ba3c7 !important;
+        border-color: #5ba3c7 !important;
+        color: white !important;
+    }
+    
+    /* Text colors */
+    h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+        color: whitesmoke !important;
+    }
+    
+    p, span, div, label {
+        color: whitesmoke !important;
+    }
+    
+    .text-muted {
+        color: #9ca99d !important;
+    }
+    
+    /* Links */
+    a {
+        color: #37835d !important;
+    }
+    a:hover {
+        color: #2d6b4a !important;
+    }
+    
+    /* Navbar */
+    .navbar, .navbar-dark { 
+        background-color: #3b4544 !important; 
+    }
+    .navbar-brand { 
+        color: whitesmoke !important; 
+        font-weight: bold; 
+    }
+    .nav-link {
+        color: whitesmoke !important;
+    }
+    .nav-link:hover {
+        color: #37835d !important;
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #2a2a2a;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #3b4544;
+        border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #4a5554;
+    }
+    
+    /* Dropdown menus */
+    .dropdown-menu {
+        background-color: #2a2a2a !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .dropdown-item {
+        color: whitesmoke !important;
+    }
+    .dropdown-item:hover {
+        background-color: #3b4544 !important;
+        color: whitesmoke !important;
+    }
+    
+    /* Search and filter forms */
+    .well, .panel {
+        background-color: #2a2a2a !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    
+    /* Select2 dropdown styling */
+    .select2-container--default .select2-selection--single {
+        background-color: #2a2a2a !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: whitesmoke !important;
+    }
+    .select2-dropdown {
+        background-color: #2a2a2a !important;
+        border: 1px solid #3a3a3a !important;
+    }
+    .select2-results__option {
+        color: whitesmoke !important;
+    }
+    .select2-results__option--highlighted {
+        background-color: #37835d !important;
+    }
+    
+    .shadow {
+        box-shadow: 0 .15rem 1.75rem 0 rgba(0,0,0,.35)!important;
+    }
+</style>
+{% endblock %}
+
+{% block brand %}
+<a class="navbar-brand" href="{{ url_for('admin.index') }}">
+    <i class="fas fa-crown"></i> Momamouse Admin
+</a>
+{% endblock %}
+
+{% block nav_right %}
+<ul class="navbar-nav ml-auto">
+    <li class="nav-item">
+        <a class="nav-link" href="{{ url_for('index.render_index') }}">
+            <i class="fas fa-home"></i> Back to Site
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="/api/docs" target="_blank">
+            <i class="fas fa-book"></i> API Docs
+        </a>
+    </li>
+    <li class="nav-item">
+        <span class="nav-link">
+            <i class="fas fa-user-shield"></i> {{ current_user.username }}
+        </span>
+    </li>
+</ul>
+{% endblock %}

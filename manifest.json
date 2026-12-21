@@ -1,0 +1,21 @@
+{
+  "name": "Momamouse - MAM Dynamic Seedbox",
+  "short_name": "Momamouse",
+  "description": "MyAnonamouse dynamic seedbox IP updater and torrent manager",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#16a34a",
+  "background_color": "#166534",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["utilities", "productivity"],
+  "screenshots": []
+}

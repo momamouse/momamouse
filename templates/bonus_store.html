@@ -1,0 +1,223 @@
+{% extends "layout.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Momamouse - Bonus Store{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4">
+  {% call ui.page_header("Bonus Store", "Spend Bonus Points on VIP and upload credit, by hand or automatically (Settings → Automation).", "M3 7h18l-1.5 12.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9L3 7Zm5 0V6a4 4 0 0 1 8 0v1") %}
+    {{ ui.lead_figure("Bonus Points", "{:,.0f}".format(points) if points is not none else "Unknown", "Minimum kept by automation: " ~ "{:,}".format(reserve or 0)) }}
+    {{ ui.lead_figure("Class", stats.get('classname', 'Unknown'), vip_text or "No VIP time") }}
+    {{ ui.lead_figure("Spent in the last 24 hours", "{:,.0f}".format(spent_24h), "Daily cap for automation: " ~ "{:,}".format(cap or 0)) }}
+  {% endcall %}
+
+  {% if session_problem %}
+  <div role="alert" class="banner banner-warn">Automatic purchases are on hold: {{ session_problem }}.</div>
+  {% endif %}
+
+  {#- Points toward the upload minimum, and the latest access check (history is newest first) -#}
+  {% set upload_min_bp = min_gb * bp_per_gb %}
+  {% set access = namespace(row=None) %}
+  {% for p in history if p.item == 'access-check' and access.row is none %}{% set access.row = p %}{% endfor %}
+
+  <!-- Buy -->
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <!-- VIP -->
+    <section class="card store-card shadow-lg" aria-labelledby="vip-title">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="vip-title" class="card-title">VIP</h2>
+          <p class="mt-0.5 text-sm text-mm-muted">1,250 BP per week · up to 90 days</p>
+        </div>
+        {{ ui.badge('ok', 'Auto on') if automation.vip.on else ui.badge('neutral', 'Auto off') }}
+      </div>
+
+      <div class="store-status">
+        {% if stats.get('vip_until') %}
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="text-sm font-medium text-mm-muted">VIP left</span>
+          <span class="whitespace-nowrap text-sm font-semibold tabular-nums text-mm-ink"><span data-vip-days>{{ (vip_text or '').split('(')[-1].split(' ')[0] or '–' }}</span> / 90 days</span>
+        </div>
+        <div class="meter mt-2" role="progressbar" aria-label="VIP days left of 90" aria-valuemin="0" aria-valuemax="90" data-vip-until="{{ stats.get('vip_until') }}">
+          <div class="meter-fill" style="width: 0%"></div>
+        </div>
+        {% endif %}
+        <p id="vip-status-note" class="text-sm text-mm-ink{% if stats.get('vip_until') %} mt-2.5{% endif %}">
+          {%- if not vip_plan -%}
+            Account details from MAM aren't available right now.
+          {%- elif vip_plan.ok -%}
+            Room for up to {{ vip_plan.weeks }} weeks · ≈{{ "{:,}".format(vip_plan.cost) }} BP
+          {%- elif vip_plan.eligible_at -%}
+            Next purchase possible <b class="font-semibold tabular-nums">{{ vip_plan.eligible_at.strftime('%d %b %H:%M') }}</b>
+          {%- else -%}
+            {{ vip_plan.reason }}
+          {%- endif -%}
+        </p>
+      </div>
+
+      <div class="store-foot">
+        <div class="min-w-0 text-xs text-mm-muted">
+          {% if automation.vip.on and automation.vip.next %}
+          <p>Next automatic check <span class="tabular-nums">{{ automation.vip.next.strftime('%d %b %H:%M') }}</span></p>
+          {% elif automation.vip.on %}
+          <p>Automation checks hourly</p>
+          {% else %}
+          <p>Turn on in <a class="link" href="{{ url_for('settings.render_settings') }}">Settings → Automation</a></p>
+          {% endif %}
+          {#- Plan reasons repeat the status above; only the spending-limit reasons add something -#}
+          {% if automation.vip.on and automation.vip.reason and automation.vip.reason.startswith('Buying') %}
+          <p class="mt-0.5">{{ automation.vip.reason }}</p>
+          {% endif %}
+        </div>
+        {% if vip_plan and vip_plan.ok %}
+        <form method="POST" action="{{ url_for('bonus.buy_vip_now') }}"
+              class="ml-auto" onsubmit="return confirm('Buy up to {{ vip_plan.weeks }} weeks of VIP for up to {{ "{:,}".format(vip_plan.cost) }} BP?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary">Buy VIP</button>
+        </form>
+        {% else %}
+        <button type="button" class="btn btn-primary ml-auto" disabled aria-describedby="vip-status-note"
+                title="{{ vip_plan.reason if vip_plan else "Account details from MAM aren't available right now." }}">Buy VIP</button>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Upload credit -->
+    <section class="card store-card shadow-lg" aria-labelledby="upload-title">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="upload-title" class="card-title">Upload credit</h2>
+          <p class="mt-0.5 text-sm text-mm-muted">{{ bp_per_gb }} BP per GB · {{ min_gb }} GB minimum for automated buys</p>
+        </div>
+        {{ ui.badge('ok', 'Auto on') if automation.upload.on else ui.badge('neutral', 'Auto off') }}
+      </div>
+
+      <div class="store-status">
+        {% if points is not none %}
+        {% set short = points < upload_min_bp %}
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="text-sm font-medium text-mm-muted">Toward the {{ min_gb }} GB minimum</span>
+          <span class="whitespace-nowrap text-sm font-semibold tabular-nums text-mm-ink">{{ "{:,.0f}".format(points) }} / {{ "{:,}".format(upload_min_bp) }} BP</span>
+        </div>
+        <div class="meter mt-2" role="progressbar" aria-label="Bonus Points toward the {{ min_gb }} GB minimum"
+             aria-valuemin="0" aria-valuemax="{{ upload_min_bp }}" aria-valuenow="{{ [points, upload_min_bp]|min|int }}">
+          <div class="meter-fill{% if short %} meter-warn{% endif %}" style="width: {{ ([points / upload_min_bp, 1]|min * 100)|round(1) }}%"></div>
+        </div>
+        <p id="upload-status-note" class="mt-2.5 text-sm text-mm-ink">
+          {%- if short -%}
+            Need <b class="font-semibold tabular-nums">{{ "{:,.0f}".format(upload_min_bp - points) }}</b> more BP
+          {%- else -%}
+            Covers up to <b class="font-semibold tabular-nums">{{ max_gb }} GB</b>
+          {%- endif -%}
+        </p>
+        {% else %}
+        <p id="upload-status-note" class="text-sm text-mm-ink">Your Bonus Points aren't available from MAM right now.</p>
+        {% endif %}
+      </div>
+
+      <div class="store-foot">
+        <div class="min-w-0 text-xs text-mm-muted">
+          {% if automation.upload.on %}
+          <p>{% if automation.upload.next %}Next automatic check <span class="tabular-nums">{{ automation.upload.next.strftime('%d %b %H:%M') }}</span>{% else %}Automation checks hourly{% endif %}</p>
+          <p class="mt-0.5">Keeps {{ "{:,}".format(reserve or 0) }} BP back, so it buys from {{ "{:,}".format((reserve or 0) + upload_min_bp) }} BP</p>
+          {% if automation.upload.reason and 'leaves room for' not in automation.upload.reason %}
+          <p class="mt-0.5">{{ automation.upload.reason }}</p>
+          {% endif %}
+          {% else %}
+          <p>Turn on in <a class="link" href="{{ url_for('settings.render_settings') }}">Settings → Automation</a></p>
+          {% endif %}
+        </div>
+        {% if points is not none and max_gb >= min_gb %}
+        <form method="POST" action="{{ url_for('bonus.buy_upload_now') }}" class="ml-auto flex items-center gap-2"
+              onsubmit="const gb = this.gb.value; return confirm('Buy ' + gb + ' GB of upload credit for ' + (gb * {{ bp_per_gb }}).toLocaleString() + ' BP?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="sr-only" for="upload-gb">Gigabytes</label>
+          <input id="upload-gb" type="number" name="gb" min="{{ min_gb }}" max="{{ max_gb }}" value="{{ min_gb }}" required
+                 class="field h-10 w-20 tabular-nums">
+          <span class="text-sm text-mm-muted">GB</span>
+          <button type="submit" class="btn btn-primary">Buy</button>
+        </form>
+        {% else %}
+        <button type="button" class="btn btn-primary ml-auto" disabled aria-describedby="upload-status-note"
+                title="{{ 'Not enough points for the ' ~ min_gb ~ ' GB minimum (' ~ '{:,}'.format(upload_min_bp) ~ ' BP)' if points is not none else 'Bonus Points unknown' }}">Buy upload credit</button>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <!-- History -->
+  <div class="card shadow-lg p-6 min-w-0">
+    <h2 class="card-title mb-4">Purchase history</h2>
+    {% if history %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-mm-ink">
+        <thead class="border-b border-mm-line-strong text-xs font-semibold uppercase tracking-wide text-mm-muted">
+          <tr>
+            <th class="px-4 py-2">Time</th>
+            <th class="px-4 py-2">Item</th>
+            <th class="px-4 py-2">Amount</th>
+            <th class="px-4 py-2">Trigger</th>
+            <th class="px-4 py-2">Result</th>
+            <th class="px-4 py-2 text-right">Spent</th>
+            <th class="px-4 py-2 text-right">Balance after</th>
+            <th class="px-4 py-2">Message</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in history %}
+          <tr class="border-b border-mm-line">
+            <td class="px-4 py-2 whitespace-nowrap">{{ p.timestamp[:16] }}</td>
+            <td class="px-4 py-2 whitespace-nowrap">{{ {'vip': 'VIP', 'upload': 'Upload credit', 'access-check': 'Access check'}.get(p.item, p.item) }}</td>
+            <td class="px-4 py-2 whitespace-nowrap">{{ p.amount }}</td>
+            <td class="px-4 py-2">{{ p.trigger_type }}</td>
+            <td class="px-4 py-2 whitespace-nowrap">{{ {'success': '🟢 Bought', 'failed': '🔴 Refused', 'unknown': '🟡 No answer', 'pending': '🟡 Pending'}.get(p.status, p.status) }}</td>
+            <td class="px-4 py-2 text-right">{{ "{:,.0f}".format(p.points_spent) if p.points_spent else "—" }}</td>
+            <td class="px-4 py-2 text-right">{{ "{:,.0f}".format(p.points_after) if p.points_after is not none else "—" }}</td>
+            <td class="px-4 py-2">{{ p.message }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-sm text-mm-muted">Nothing bought yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Access check -->
+  <section class="card flex flex-col gap-3 px-5 py-4 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-6" aria-label="Store access check">
+    <div class="min-w-0">
+      <p class="text-sm text-mm-muted">
+        <span class="font-semibold text-mm-ink">Store access</span> · sends a 1 GB request that MAM refuses from automated buyers. The refusal proves the store accepts this session; nothing is spent.
+      </p>
+      {% if access.row %}
+      {% set r = access.row %}
+      <p class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-mm-muted" role="status">
+        {%- if r.status == 'failed' and (min_gb|string) in (r.message or '') %}{{ ui.badge('ok', 'Accepted') }}
+        {%- elif r.status == 'success' %}{{ ui.badge('warn', 'Bought 1 GB') }}
+        {%- elif r.status in ('unknown', 'pending') %}{{ ui.badge('warn', 'No answer') }}
+        {%- else %}{{ ui.badge('danger', 'Not accepted') }}{% endif %}
+        <span class="tabular-nums">Last checked {{ r.timestamp[:16] }}</span>
+      </p>
+      {% endif %}
+    </div>
+    <form method="POST" action="{{ url_for('bonus.check_store_access') }}" class="flex-shrink-0"
+          onsubmit="return confirm('Send a 1 GB purchase request that MAM should refuse? If MAM has dropped its 50 GB minimum, it would cost 500 BP.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">Check store access</button>
+    </form>
+  </section>
+</div>
+
+<script>
+// VIP days left from MAM's vip_until (UTC), filled here because the server sends only the end time
+document.querySelectorAll('[data-vip-until]').forEach((meter) => {
+  const until = Date.parse(meter.dataset.vipUntil.trim().replace(' ', 'T') + 'Z');
+  if (Number.isNaN(until)) return;
+  const days = Math.max(0, (until - Date.now()) / 86400000);
+  const shown = Math.min(days, 90);
+  meter.setAttribute('aria-valuenow', shown.toFixed(1));
+  meter.querySelector('.meter-fill').style.width = (shown / 90 * 100).toFixed(1) + '%';
+  const label = meter.parentElement.querySelector('[data-vip-days]');
+  if (label) label.textContent = days.toFixed(1);
+});
+</script>
+{% endblock %}

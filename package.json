@@ -1,0 +1,28 @@
+{
+  "name": "momamouse-frontend",
+  "version": "1.0.0",
+  "description": "Frontend assets for Momamouse",
+  "main": "static/js/global.js",
+  "scripts": {
+    "dev": "timeout 7200 postcss ./static/css/src/input.css -o ./static/css/dist/output.css --watch & browser-sync start --config bs-config.js",
+    "build": "NODE_ENV=production postcss ./static/css/src/input.css -o ./static/css/dist/output.css"
+  },
+  "keywords": [
+    "flask",
+    "tailwindcss"
+  ],
+  "author": "momamouse",
+  "license": "MIT",
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/postcss": "^4.0.17",
+    "autoprefixer": "^10.4.21",
+    "flowbite": "^4.0.1",
+    "postcss": "^8.5.3",
+    "postcss-cli": "^11.0.1",
+    "tailwindcss": "^4.0.17"
+  },
+  "dependencies": {
+    "browser-sync": "^3.0.3"
+  }
+}

@@ -1,0 +1,87 @@
+{#- Shared UI macros. Import with:
+    {% import "_components.html" as ui %}
+-#}
+
+{#- A button. variant: primary | secondary | ghost | danger.
+    attrs is a dict of extra attributes, e.g. {"id": "save", "class": "w-full"}. -#}
+{% macro button(label, variant="primary", type="button", attrs={}) -%}
+<button type="{{ type }}" class="btn btn-{{ variant }}{% if attrs.get('class') %} {{ attrs['class'] }}{% endif %}"
+  {%- for k, v in attrs.items() if k != 'class' %} {{ k }}="{{ v }}"{% endfor %}>{{ label }}</button>
+{%- endmacro %}
+
+{#- A badge. tone: ok | warn | danger | neutral -#}
+{% macro badge(tone, text) -%}
+<span class="badge badge-{{ tone }}">{{ text }}</span>
+{%- endmacro %}
+
+{#- A banner. tone: info | warn | danger | success.
+    link is an optional (href, label) pair. Extra attrs (id, class, role) go on the wrapper;
+    pass dismiss_id to add a close button with that id. -#}
+{% macro banner(tone, title, body=None, link=None, attrs={}, dismiss_id=None) -%}
+<div class="banner banner-{{ tone }}{% if attrs.get('class') %} {{ attrs['class'] }}{% endif %}"
+  {%- for k, v in attrs.items() if k != 'class' %} {{ k }}="{{ v }}"{% endfor %}>
+  <svg class="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    {%- if tone in ('warn', 'danger') %}
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    {%- elif tone == 'success' %}
+    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    {%- else %}
+    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
+    {%- endif %}
+  </svg>
+  <div class="min-w-0 flex-1">
+    <p class="banner-title">{{ title }}</p>
+    {% if body %}<p class="mt-0.5">{{ body }}</p>{% endif %}
+    {% if caller %}{{ caller() }}{% endif %}
+    {% if link %}<a href="{{ link[0] }}" class="mt-1 inline-block">{{ link[1] }}</a>{% endif %}
+  </div>
+  {% if dismiss_id %}
+  <button id="{{ dismiss_id }}" type="button" aria-label="Dismiss" class="-mr-1 rounded-md px-1.5 text-lg leading-none opacity-70 hover:opacity-100">&times;</button>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{#- A real switch: a visually hidden checkbox with a styled track and knob.
+    Posts value="True" when on, nothing when off, same as a plain checkbox. -#}
+{% macro switch(id, name, checked=False, label=None) -%}
+<label for="{{ id }}" class="inline-flex cursor-pointer items-center gap-3">
+  <span class="relative inline-flex">
+    <input type="checkbox" id="{{ id }}" name="{{ name }}" value="True" role="switch" class="peer sr-only"{% if checked %} checked{% endif %}>
+    <span class="h-6 w-11 rounded-full border border-mm-line-strong bg-mm-raised transition-colors peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-300"></span>
+    <span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-mm-inset shadow transition-transform peer-checked:translate-x-5 dark:bg-mm-ink dark:peer-checked:bg-mm-accent-ink"></span>
+  </span>
+  {% if label %}<span class="field-label">{{ label }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{#- The page's lead card: title and subtitle inside the first card, with an optional
+    row of headline figures (the caller block, built from lead_figure). Replaces the
+    old floating .page-title headings. icon is an SVG path "d" for a 24px stroke icon. -#}
+{% macro page_header(title, subtitle=None, icon=None) -%}
+<section class="card page-lead">
+  <div class="flex min-w-0 items-start gap-3.5">
+    {%- if icon %}
+    <span class="page-lead-icon" aria-hidden="true">
+      <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ icon }}"/></svg>
+    </span>
+    {%- endif %}
+    <div class="min-w-0">
+      <h1 class="page-lead-title">{{ title }}</h1>
+      {% if subtitle %}<p class="page-lead-sub">{{ subtitle }}</p>{% endif %}
+    </div>
+  </div>
+  {%- if caller %}
+  <div class="page-lead-figures">{{ caller() }}</div>
+  {%- endif %}
+</section>
+{%- endmacro %}
+
+{#- One headline figure in a page_header row. tone: None | warn | danger -#}
+{% macro lead_figure(label, value, sub=None, tone=None) -%}
+<div class="lead-figure">
+  <p class="lead-figure-label">{{ label }}</p>
+  <p class="lead-figure-value{% if tone %} lead-figure-{{ tone }}{% endif %}">{{ value }}</p>
+  {% if sub %}<p class="lead-figure-sub">{{ sub }}</p>{% endif %}
+  {% if caller %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}

@@ -1,0 +1,163 @@
+{% extends 'layout.html' %}
+{% block title %}Profile - Momamouse{% endblock %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+      <!-- Profile Information Card -->
+      <div class="card shadow-lg w-full p-6">
+        <h2 class="card-title mb-6">Your Profile</h2>
+        
+        <!-- Profile Details Grid -->
+        <div class="space-y-4">
+          <div class="flex justify-between items-center py-3 border-b border-mm-line">
+            <span class="text-sm font-medium text-mm-muted">Username</span>
+            <span class="text-sm font-semibold text-mm-ink">{{ user.username }}</span>
+          </div>
+          
+          <div class="flex justify-between items-center py-3 border-b border-mm-line">
+            <span class="text-sm font-medium text-mm-muted">Role</span>
+            <span class="badge {% if user.role == 'admin' %}badge-ok{% else %}badge-neutral{% endif %}">
+              {{ user.role.capitalize() }}
+            </span>
+          </div>
+          
+          <div class="flex justify-between items-center py-3 border-b border-mm-line">
+            <span class="text-sm font-medium text-mm-muted">Join Date</span>
+            <span class="text-sm text-mm-ink">{{ user.join_date.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+          </div>
+          
+          <div class="flex justify-between items-center py-3 border-b border-mm-line">
+            <span class="text-sm font-medium text-mm-muted">Last Password Change</span>
+            <span class="text-sm text-mm-ink">{{ user.last_password_change.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+          </div>
+          
+          {% if user.remember_me_token %}
+          <div class="flex justify-between items-center py-3 border-b border-mm-line">
+            <span class="text-sm font-medium text-mm-muted">Remember Me Status</span>
+            {% if user.is_remember_me_token_valid %}
+            <span class="badge badge-ok">
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+              </svg>
+              Active
+            </span>
+            {% else %}
+            <span class="badge badge-danger">Expired</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- API Key Card -->
+      <div class="card shadow-lg w-full p-6">
+        <h2 class="card-title mb-4">API Key</h2>
+        {% if new_api_key %}
+        <p class="mb-2 text-sm font-semibold text-mm-accent">This is your new API key. Copy it now, it won't be shown again.</p>
+        {% else %}
+        <p class="mb-2 text-sm text-mm-muted">For security only a preview is shown. Regenerate the key to get a new one you can copy.</p>
+        {% endif %}
+        <div class="flex items-center gap-2 mb-4">
+          <input 
+            id="api-key" 
+            type="text" 
+            readonly 
+            value="{{ new_api_key if new_api_key else user.get_api_key_display() ~ '…' }}"
+            class="field flex-1 font-mono text-sm"
+          >
+          {% if new_api_key %}
+          <button 
+            id="copy-api-key"
+            type="button" 
+            class="btn btn-primary"
+          >
+            Copy
+          </button>
+          {% endif %}
+        </div>
+        <form id="regenerate-api-key-form" action="{{ url_for('regenerate_api_key') }}" method="POST" class="hidden">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        </form>
+        <button
+          type="button"
+          id="regenerate-api-key"
+          class="inline-flex items-center text-sm text-purple-600 hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300 font-medium transition duration-300"
+        >
+          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          Regenerate API Key
+        </button>
+      </div>
+
+      <!-- Actions Card -->
+      <div class="card shadow-lg w-full p-6">
+        <h2 class="card-title mb-4">Account Actions</h2>
+        <div class="flex flex-col gap-3">
+          <a 
+            href="{{ url_for('change_password') }}" 
+            class="btn btn-primary"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+            </svg>
+            Change Password
+          </a>
+          
+          {% if user.remember_me_token and user.is_remember_me_token_valid %}
+          <a 
+            href="{{ url_for('revoke_remember_me') }}" 
+            class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-center text-white bg-orange-500 rounded-lg hover:bg-orange-400 focus:ring-4 focus:outline-none focus:ring-orange-300 dark:bg-orange-600 dark:hover:bg-orange-500 dark:focus:ring-orange-800 transition duration-300"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+            </svg>
+            Revoke Remember Me Token
+          </a>
+          {% endif %}
+          
+          <a 
+            href="{{ url_for('logout') }}" 
+            class="btn btn-danger"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+            </svg>
+            Logout
+          </a>
+        </div>
+      </div>
+    </div>
+    
+
+    <script>
+    const copyApiKeyButton = document.getElementById('copy-api-key');
+    const apiKeyInput = document.getElementById('api-key');
+    const regenerateApiKeyButton = document.getElementById('regenerate-api-key');
+
+    if (copyApiKeyButton && apiKeyInput) {
+        copyApiKeyButton.addEventListener('click', () => {
+            const apiKeyText = apiKeyInput.value;
+            navigator.clipboard.writeText(apiKeyText).then(() => {
+                // Update button text temporarily
+                const originalText = copyApiKeyButton.textContent;
+                copyApiKeyButton.textContent = 'Copied!';
+                setTimeout(() => {
+                    copyApiKeyButton.textContent = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy API key');
+            });
+        });
+    }
+
+    if (regenerateApiKeyButton) {
+        regenerateApiKeyButton.addEventListener('click', (event) => {
+            const confirmation = confirm("Are you sure you want to regenerate your API key? You will not be able to retrieve the old key.");
+            if (confirmation) {
+                document.getElementById('regenerate-api-key-form').submit();
+            }
+        });
+    }
+    </script>
+{% endblock %}

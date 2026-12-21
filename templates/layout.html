@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Favicons and PWA -->
+    <link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg"/>
+    <link rel="shortcut icon" href="/static/icons/favicon.svg"/>
+    <link rel="apple-touch-icon" href="/static/icons/favicon.svg"/>
+    <link rel="mask-icon" href="/static/icons/favicon.svg" color="#16a34a"/>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+    <meta name="apple-mobile-web-app-title" content="Momamouse"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="theme-color" content="#16a34a"/>
+    
+    <link rel="manifest" href="/api/manifest.json"/>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+      // Attach the CSRF token to every same-origin state-changing fetch()
+      (function () {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+          const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+          const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+          if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && url.origin === window.location.origin) {
+            init.headers = new Headers(init.headers || (input instanceof Request ? input.headers : {}));
+            init.headers.set('X-CSRFToken', csrfToken);
+          }
+          return originalFetch(input, init);
+        };
+      })();
+    </script>
+
+    <link href="{{ url_for('static', filename='css/dist/output.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/dist/datatables.css') }}" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>{% block title %}{% endblock %}</title>
+    <script>
+      // Set the theme before first paint to avoid a flash: a saved choice wins, otherwise follow the system
+      (function () {
+        let saved = null;
+        try { saved = localStorage.getItem('color-theme'); } catch (e) {}
+        const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+    <script>
+      const nextRunTime = "{{ next_run_time }}";
+    </script>
+    <script>
+      //---------------------------------------------//
+      //  Next run countdown script
+      //---------------------------------------------//
+      document.addEventListener("DOMContentLoaded", function () {
+        function startCountdown() {
+          const countdownElement = document.getElementById("countdown");
+          
+          // Only run countdown if element exists
+          if (!countdownElement) {
+            return;
+          }
+      
+          function updateCountdown() {
+            const now = new Date();
+            const [hours, minutes, seconds] = nextRunTime.split(":").map(Number);
+      
+            // Set the target time for today
+            const target = new Date(
+              now.getFullYear(),
+              now.getMonth(),
+              now.getDate(),
+              hours,
+              minutes,
+              seconds
+            );
+      
+            // If the target time has passed, move it to the next day
+            if (target <= now) {
+              target.setDate(target.getDate() + 1);
+            }
+      
+            const diff = target - now;
+      
+            if (diff > 0) {
+              const hrs = Math.floor(diff / (1000 * 60 * 60));
+              const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+              const secs = Math.floor((diff % (1000 * 60)) / 1000);
+      
+              countdownElement.textContent = `${hrs}h ${mins}m ${secs}s`;
+            } else {
+              location.reload();
+            }
+          }
+      
+          let countdownInterval = null;
+          
+          function startCountdownTimer() {
+            if (countdownInterval) return;
+            updateCountdown();
+            countdownInterval = setInterval(updateCountdown, 1000);
+          }
+          
+          function stopCountdownTimer() {
+            if (countdownInterval) {
+              clearInterval(countdownInterval);
+              countdownInterval = null;
+            }
+          }
+          
+          // Pause countdown when tab is hidden to save resources
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+              stopCountdownTimer();
+            } else {
+              startCountdownTimer();
+            }
+          });
+          
+          // Start countdown
+          startCountdownTimer();
+        }
+      
+        startCountdown();
+      });
+    </script>
+</head>
+<body class="bg-[#bfe8d0] dark:bg-zinc-800 flex justify-center items-start md:items-center min-h-screen" style="min-height: 100vh; overflow-y: auto;"> 
+    <div class="absolute w-full h-full inset-0 pattern-zigzag-3d pattern-green-500 pattern-bg-white dark:pattern-bg-gray-800 pattern-size-24 pattern-opacity-10 z-[-1]" style="will-change: transform; contain: paint;"></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% set flash_tone = {'success': 'success', 'warning': 'warn', 'danger': 'danger', 'error': 'danger', 'info': 'info'} %}
+      <div id="notification-container" class="fixed top-4 right-4 z-50 flex max-w-sm flex-col gap-2">
+        {% for category, message in messages %}
+          <div role="alert" class="flash banner banner-{{ flash_tone.get(category, 'info') }} items-center shadow-lg">
+            <span class="flex-1 pr-2">{{ message }}</span>
+            <button type="button" aria-label="Dismiss" class="close-btn rounded-md px-1.5 text-lg leading-none opacity-70 hover:opacity-100">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+    {% set nav_items = [
+      ('mam_api.render_mam_search_page', 'Search', False),
+      ('torrent_stats.render_stats_page', 'Statistics', False),
+      ('bonus.render_bonus_store', 'Bonus store', True),
+      ('tutorial', 'Tutorial', False),
+    ] %}
+    {#- The phone menu also lists Settings, which is a gear button on wider screens -#}
+    {% set menu_items = nav_items + [('settings.render_settings', 'Settings', True)] %}
+    <div id="ui-box" class="min-h-screen md:min-h-[90vh] my-0 md:my-10 z-10 {% if not disable_animations %}animated-background{% endif %} p-4 md:p-6 lg:p-8 bg-linear-to-br mx-0 md:mx-4 w-full md:w-[90vw] max-w-[100rem] max-h-none md:max-h-[94vh] overflow-y-visible md:overflow-y-scroll from-green-800 to-teal-800 via-emerald-700 rounded-none md:rounded-xl shadow-2xl">
+      {%- set is_admin = current_user.role == 'admin' %}
+      {%- set settings_current = request.endpoint == 'settings.render_settings' %}
+      <header class="flex flex-row flex-nowrap items-center justify-between gap-3 h-fit">
+        <h1 class="flex-shrink-0 leading-none">
+          <a href="{{ url_for('index.render_index') }}" aria-label="Momamouse home" class="flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-300">
+            <span class="hidden sm:block md:hidden lg:block"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="h-7 lg:h-8 w-auto text-lime-100" aria-hidden="true" viewBox="4035.474 -1396.839 4530.392 513.58"><g><path d="M 4209.232 -1394.592 C 4178.752 -1385.832 4158.352 -1355.592 4162.552 -1325.352 C 4163.992 -1314.432 4169.752 -1300.392 4175.752 -1292.832 C 4184.752 -1281.312 4192.912 -1275.672 4214.152 -1266.312 C 4220.032 -1263.792 4200.712 -1266.312 4192.072 -1269.192 C 4172.872 -1275.792 4154.512 -1294.032 4149.232 -1311.552 C 4148.392 -1314.312 4147.432 -1316.592 4146.952 -1316.592 C 4146.112 -1316.592 4130.632 -1306.032 4123.552 -1300.632 C 4115.872 -1294.632 4094.512 -1273.512 4086.952 -1264.392 C 4064.032 -1236.432 4047.472 -1201.032 4039.432 -1162.392 C 4035.712 -1144.392 4034.392 -1113.672 4036.432 -1093.272 C 4046.752 -993.072 4119.952 -910.632 4217.872 -888.912 C 4313.632 -867.672 4411.072 -907.392 4465.312 -989.592 C 4505.272 -1050.192 4514.752 -1132.632 4488.952 -1195.152 C 4483.672 -1207.992 4474.792 -1223.472 4468.432 -1230.672 C 4464.712 -1234.872 4463.392 -1235.592 4459.192 -1235.592 C 4455.712 -1235.592 4453.432 -1234.752 4451.272 -1232.712 C 4446.232 -1228.032 4446.232 -1223.832 4451.152 -1210.392 C 4462.792 -1178.112 4468.432 -1152.192 4469.392 -1125.192 C 4470.832 -1088.472 4464.352 -1058.472 4448.152 -1026.792 C 4417.552 -966.552 4363.192 -928.992 4298.512 -923.592 C 4292.992 -923.112 4288.552 -923.112 4288.552 -923.472 C 4288.552 -923.952 4290.952 -927.192 4293.952 -930.792 C 4296.832 -934.392 4302.232 -943.392 4305.952 -950.832 C 4321.912 -983.592 4324.792 -1020.912 4314.952 -1069.752 C 4312.912 -1079.592 4311.352 -1088.592 4311.352 -1089.672 C 4311.352 -1091.232 4313.272 -1092.312 4318.672 -1093.872 C 4333.192 -1097.832 4342.552 -1112.232 4340.992 -1127.832 C 4339.432 -1143.312 4327.552 -1157.712 4313.512 -1161.072 L 4310.272 -1161.792 L 4312.552 -1169.952 C 4316.632 -1184.232 4325.032 -1199.232 4334.512 -1208.712 C 4343.512 -1217.832 4349.632 -1222.152 4364.992 -1230.072 C 4393.792 -1244.952 4398.232 -1262.352 4378.792 -1284.312 C 4357.312 -1308.912 4332.472 -1323.912 4300.912 -1331.592 C 4292.512 -1333.632 4292.152 -1333.752 4292.152 -1337.232 C 4292.152 -1339.272 4291.312 -1344.192 4290.232 -1348.272 C 4284.472 -1370.712 4265.872 -1389.072 4242.952 -1395.192 C 4233.952 -1397.592 4218.832 -1397.352 4209.232 -1394.592 Z M 4320.712 -1292.592 C 4326.232 -1289.232 4328.872 -1282.752 4327.072 -1276.872 C 4323.232 -1264.272 4306.312 -1262.112 4300.432 -1273.632 C 4297.432 -1279.512 4297.552 -1282.992 4300.912 -1287.912 C 4305.832 -1295.232 4313.512 -1297.032 4320.712 -1292.592 Z" fill="currentColor"/><path d="M 4826.998 -939.784 L 4826.998 -1145.741 C 4826.998 -1175.331 4826.119 -1200.526 4822.897 -1236.854 L 4829.049 -1237.733 L 4938.912 -939.784 L 5001.315 -939.784 L 5110.885 -1237.44 L 5116.744 -1236.561 C 5113.229 -1200.526 5112.35 -1175.331 5112.35 -1145.741 L 5112.35 -939.784 L 5196.725 -939.784 L 5196.725 -1349.94 L 5088.619 -1349.94 L 5006.588 -1139.295 C 4995.162 -1109.999 4985.201 -1079.823 4974.069 -1040.858 L 4967.916 -1040.858 C 4957.076 -1079.823 4947.116 -1109.999 4935.397 -1139.588 L 4852.194 -1349.94 L 4744.088 -1349.94 L 4744.088 -939.784 L 4826.998 -939.784 Z M 5419.381 -932.459 C 5525.729 -932.459 5588.717 -986.366 5588.717 -1089.491 L 5588.717 -1097.694 C 5588.717 -1200.819 5525.729 -1254.725 5419.381 -1254.725 C 5312.448 -1254.725 5249.752 -1200.819 5249.752 -1097.694 L 5249.752 -1089.491 C 5249.752 -986.366 5312.448 -932.459 5419.381 -932.459 Z M 5419.381 -986.366 C 5367.526 -986.366 5337.057 -1017.42 5337.057 -1085.096 L 5337.057 -1102.088 C 5337.057 -1169.764 5367.526 -1200.819 5419.381 -1200.819 C 5470.944 -1200.819 5501.412 -1169.764 5501.412 -1102.088 L 5501.412 -1085.096 C 5501.412 -1017.42 5470.944 -986.366 5419.381 -986.366 Z M 5723.483 -939.784 L 5723.483 -1082.459 C 5723.483 -1150.721 5751.901 -1192.909 5799.362 -1192.909 C 5833.053 -1192.909 5851.51 -1174.452 5851.51 -1140.174 L 5851.51 -939.784 L 5936.764 -939.784 L 5936.764 -1086.561 C 5936.764 -1150.721 5963.717 -1192.909 6011.471 -1192.909 C 6046.334 -1192.909 6064.498 -1174.745 6064.498 -1140.76 L 6064.498 -939.784 L 6149.752 -939.784 L 6149.752 -1160.096 C 6149.752 -1221.913 6116.647 -1252.967 6052.487 -1252.967 C 5992.721 -1252.967 5952.584 -1225.428 5926.51 -1164.784 L 5920.651 -1166.249 C 5927.389 -1222.206 5897.213 -1252.967 5836.276 -1252.967 C 5779.733 -1252.967 5742.526 -1227.479 5713.815 -1167.127 L 5707.955 -1169.471 C 5720.553 -1207.85 5724.362 -1227.479 5723.776 -1247.401 L 5638.229 -1247.401 L 5638.229 -939.784 L 5723.483 -939.784 Z M 6290.377 -932.166 C 6358.932 -932.166 6409.03 -962.928 6427.78 -1015.077 L 6433.639 -1013.612 C 6422.506 -956.776 6434.225 -932.166 6501.315 -932.166 C 6509.811 -932.166 6518.6 -933.045 6525.631 -934.217 L 6535.592 -984.901 C 6504.244 -985.487 6500.143 -988.416 6500.143 -1010.096 L 6500.143 -1151.014 C 6500.143 -1220.741 6453.854 -1254.139 6355.123 -1254.139 C 6250.241 -1254.139 6197.213 -1212.831 6201.608 -1141.346 L 6285.69 -1134.315 C 6282.174 -1181.483 6306.198 -1202.87 6353.366 -1202.87 C 6395.553 -1202.87 6415.475 -1187.342 6415.475 -1151.893 L 6415.475 -1134.608 L 6332.272 -1119.374 C 6249.069 -1103.846 6193.991 -1077.479 6193.991 -1013.026 L 6193.991 -1011.854 C 6193.991 -961.17 6228.561 -932.166 6290.377 -932.166 Z M 6324.362 -988.709 C 6295.651 -988.709 6280.123 -998.963 6280.123 -1020.057 L 6280.123 -1021.229 C 6280.123 -1051.698 6307.369 -1063.416 6361.276 -1073.963 L 6415.475 -1084.51 L 6415.475 -1070.155 C 6415.475 -1022.694 6372.994 -988.709 6324.362 -988.709 Z M 6656.588 -939.784 L 6656.588 -1082.459 C 6656.588 -1150.721 6685.006 -1192.909 6732.467 -1192.909 C 6766.159 -1192.909 6784.616 -1174.452 6784.616 -1140.174 L 6784.616 -939.784 L 6869.869 -939.784 L 6869.869 -1086.561 C 6869.869 -1150.721 6896.823 -1192.909 6944.576 -1192.909 C 6979.44 -1192.909 6997.604 -1174.745 6997.604 -1140.76 L 6997.604 -939.784 L 7082.858 -939.784 L 7082.858 -1160.096 C 7082.858 -1221.913 7049.752 -1252.967 6985.592 -1252.967 C 6925.826 -1252.967 6885.69 -1225.428 6859.616 -1164.784 L 6853.756 -1166.249 C 6860.494 -1222.206 6830.319 -1252.967 6769.381 -1252.967 C 6712.838 -1252.967 6675.631 -1227.479 6646.92 -1167.127 L 6641.061 -1169.471 C 6653.659 -1207.85 6657.467 -1227.479 6656.881 -1247.401 L 6571.334 -1247.401 L 6571.334 -939.784 L 6656.588 -939.784 Z M 7300.534 -932.459 C 7406.881 -932.459 7469.869 -986.366 7469.869 -1089.491 L 7469.869 -1097.694 C 7469.869 -1200.819 7406.881 -1254.725 7300.534 -1254.725 C 7193.6 -1254.725 7130.905 -1200.819 7130.905 -1097.694 L 7130.905 -1089.491 C 7130.905 -986.366 7193.6 -932.459 7300.534 -932.459 Z M 7300.534 -986.366 C 7248.678 -986.366 7218.209 -1017.42 7218.209 -1085.096 L 7218.209 -1102.088 C 7218.209 -1169.764 7248.678 -1200.819 7300.534 -1200.819 C 7352.096 -1200.819 7382.565 -1169.764 7382.565 -1102.088 L 7382.565 -1085.096 C 7382.565 -1017.42 7352.096 -986.366 7300.534 -986.366 Z M 7749.655 -1247.401 L 7749.655 -1104.432 C 7749.655 -1035.291 7717.135 -992.225 7663.229 -992.225 C 7623.092 -992.225 7603.17 -1013.319 7603.17 -1053.163 L 7603.17 -1247.401 L 7517.916 -1247.401 L 7517.916 -1032.655 C 7517.916 -968.202 7555.709 -934.217 7626.022 -934.217 C 7689.889 -934.217 7732.955 -962.342 7759.323 -1020.936 L 7765.475 -1018.299 C 7753.463 -983.436 7749.362 -962.635 7749.362 -939.784 L 7834.909 -939.784 L 7834.909 -1247.401 L 7749.655 -1247.401 Z M 8041.159 -932.752 C 8143.112 -932.752 8193.502 -966.737 8193.502 -1026.209 C 8193.502 -1088.905 8136.666 -1107.362 8088.034 -1118.788 L 8039.987 -1130.213 C 7991.354 -1141.346 7968.795 -1151.6 7968.795 -1172.108 C 7968.795 -1193.495 7990.768 -1203.456 8032.369 -1203.456 C 8080.416 -1203.456 8105.612 -1188.807 8104.147 -1148.67 L 8184.42 -1157.752 C 8184.127 -1220.741 8133.737 -1254.139 8032.369 -1254.139 C 7935.69 -1254.139 7887.35 -1220.448 7887.35 -1162.147 C 7887.35 -1109.706 7937.155 -1088.319 7985.494 -1076.307 L 8033.834 -1064.295 C 8081.881 -1052.284 8108.834 -1043.495 8108.834 -1017.713 C 8108.834 -995.155 8085.104 -983.729 8040.866 -983.729 C 7988.717 -983.729 7960.885 -1004.53 7961.471 -1047.596 L 7879.44 -1038.221 C 7881.198 -967.616 7933.932 -932.752 8041.159 -932.752 Z M 8481.198 -1046.131 C 8473.287 -1003.358 8445.748 -985.78 8401.51 -985.78 C 8349.655 -985.78 8318.014 -1013.026 8315.963 -1071.034 L 8562.35 -1071.034 C 8563.815 -1085.389 8564.694 -1096.815 8564.694 -1109.413 C 8564.694 -1201.991 8505.807 -1254.432 8400.924 -1254.432 C 8290.768 -1254.432 8229.537 -1199.647 8229.537 -1102.088 L 8229.537 -1085.096 C 8229.537 -985.194 8290.768 -932.752 8399.752 -932.752 C 8495.553 -932.752 8552.389 -967.909 8565.866 -1037.342 L 8481.198 -1046.131 Z M 8401.217 -1201.405 C 8451.315 -1201.405 8478.561 -1175.624 8478.561 -1128.456 L 8478.561 -1123.768 L 8316.549 -1123.768 C 8321.237 -1174.745 8350.826 -1201.405 8401.217 -1201.405 Z" fill-rule="evenodd" fill="currentColor"/></g></svg></span>
+            <span class="block sm:hidden md:block lg:hidden"><svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-auto text-lime-100" aria-hidden="true" viewBox="4034 -1398 480 516"><path fill="currentColor" d="M 4209.232 -1394.592 C 4178.752 -1385.832 4158.352 -1355.592 4162.552 -1325.352 C 4163.992 -1314.432 4169.752 -1300.392 4175.752 -1292.832 C 4184.752 -1281.312 4192.912 -1275.672 4214.152 -1266.312 C 4220.032 -1263.792 4200.712 -1266.312 4192.072 -1269.192 C 4172.872 -1275.792 4154.512 -1294.032 4149.232 -1311.552 C 4148.392 -1314.312 4147.432 -1316.592 4146.952 -1316.592 C 4146.112 -1316.592 4130.632 -1306.032 4123.552 -1300.632 C 4115.872 -1294.632 4094.512 -1273.512 4086.952 -1264.392 C 4064.032 -1236.432 4047.472 -1201.032 4039.432 -1162.392 C 4035.712 -1144.392 4034.392 -1113.672 4036.432 -1093.272 C 4046.752 -993.072 4119.952 -910.632 4217.872 -888.912 C 4313.632 -867.672 4411.072 -907.392 4465.312 -989.592 C 4505.272 -1050.192 4514.752 -1132.632 4488.952 -1195.152 C 4483.672 -1207.992 4474.792 -1223.472 4468.432 -1230.672 C 4464.712 -1234.872 4463.392 -1235.592 4459.192 -1235.592 C 4455.712 -1235.592 4453.432 -1234.752 4451.272 -1232.712 C 4446.232 -1228.032 4446.232 -1223.832 4451.152 -1210.392 C 4462.792 -1178.112 4468.432 -1152.192 4469.392 -1125.192 C 4470.832 -1088.472 4464.352 -1058.472 4448.152 -1026.792 C 4417.552 -966.552 4363.192 -928.992 4298.512 -923.592 C 4292.992 -923.112 4288.552 -923.112 4288.552 -923.472 C 4288.552 -923.952 4290.952 -927.192 4293.952 -930.792 C 4296.832 -934.392 4302.232 -943.392 4305.952 -950.832 C 4321.912 -983.592 4324.792 -1020.912 4314.952 -1069.752 C 4312.912 -1079.592 4311.352 -1088.592 4311.352 -1089.672 C 4311.352 -1091.232 4313.272 -1092.312 4318.672 -1093.872 C 4333.192 -1097.832 4342.552 -1112.232 4340.992 -1127.832 C 4339.432 -1143.312 4327.552 -1157.712 4313.512 -1161.072 L 4310.272 -1161.792 L 4312.552 -1169.952 C 4316.632 -1184.232 4325.032 -1199.232 4334.512 -1208.712 C 4343.512 -1217.832 4349.632 -1222.152 4364.992 -1230.072 C 4393.792 -1244.952 4398.232 -1262.352 4378.792 -1284.312 C 4357.312 -1308.912 4332.472 -1323.912 4300.912 -1331.592 C 4292.512 -1333.632 4292.152 -1333.752 4292.152 -1337.232 C 4292.152 -1339.272 4291.312 -1344.192 4290.232 -1348.272 C 4284.472 -1370.712 4265.872 -1389.072 4242.952 -1395.192 C 4233.952 -1397.592 4218.832 -1397.352 4209.232 -1394.592 Z M 4320.712 -1292.592 C 4326.232 -1289.232 4328.872 -1282.752 4327.072 -1276.872 C 4323.232 -1264.272 4306.312 -1262.112 4300.432 -1273.632 C 4297.432 -1279.512 4297.552 -1282.992 4300.912 -1287.912 C 4305.832 -1295.232 4313.512 -1297.032 4320.712 -1292.592 Z"/></svg></span>
+          </a>
+        </h1>
+        <div class="flex min-w-0 items-center justify-end gap-2 lg:gap-3">
+          <nav aria-label="Main" class="hidden md:flex items-center gap-1">
+            {% for endpoint, label, admin_only in nav_items if not admin_only or is_admin %}
+            {% set is_current = request.endpoint == endpoint %}
+            <a href="{{ url_for(endpoint) }}"{% if is_current %} aria-current="page"{% endif %}
+               class="relative inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-green-300 {{ 'bg-black/20 text-white' if is_current else 'text-[#d9f2e6] hover:bg-white/10 hover:text-white' }}">
+              {{ label }}
+              {% if endpoint == 'torrent_stats.render_stats_page' %}
+              <span id="unsat-badge" class="hidden nav-badge" title="Unsatisfied torrents"></span>
+              {% endif %}
+            </a>
+            {% endfor %}
+          </nav>
+          <!-- Theme, settings and account share one pill group -->
+          <div class="flex flex-shrink-0 items-center gap-0.5 rounded-full bg-black/[.22] p-[3px]">
+            <button id="theme-toggle" type="button" aria-label="Toggle dark mode" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-lime-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-green-300 transition-colors">
+              <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+              <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+            </button>
+            {% if is_admin %}
+            <a href="{{ url_for('settings.render_settings') }}" aria-label="Settings"{% if settings_current %} aria-current="page"{% endif %} class="hidden md:inline-flex h-10 w-10 items-center justify-center rounded-full text-lime-100 transition-colors focus-visible:outline-2 focus-visible:outline-green-300 {{ 'bg-black/25 text-white' if settings_current else 'bg-transparent hover:bg-white/10' }}">
+              <svg class="h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.5 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.5 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+            </a>
+            {% endif %}
+            <button type="button" class="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-full bg-transparent text-lime-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-green-300 transition-colors" aria-expanded="false" aria-controls="nav-dropdown" data-dropdown-toggle="nav-dropdown" data-dropdown-placement="bottom-end">
+              <span class="sr-only">Open main menu</span>
+              <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15"/></svg>
+            </button>
+            <button type="button" class="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-green-300 transition-colors" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom-end">
+              <span class="sr-only">Open user menu</span>
+              <img class="h-9 w-9 rounded-full bg-green-500" src="/static/icons/favicon.svg" alt="">
+            </button>
+          </div>
+            <!-- User Dropdown menu -->
+            <div class="z-50 hidden my-4 min-w-48 overflow-hidden rounded-xl border border-mm-line bg-mm-card text-mm-ink shadow-xl divide-y divide-mm-line" id="user-dropdown">
+              <div class="px-4 py-3">
+                <span class="block text-sm font-semibold">{{ current_user.username }}</span>
+                <span class="block text-sm text-mm-muted truncate">{{ current_user.email }}</span>
+              </div>
+              <ul class="py-1" aria-labelledby="user-menu-button">
+                <li><a href="{{ url_for('profile') }}" class="block px-4 py-2 text-sm hover:bg-mm-raised">User Profile</a></li>
+                {% if current_user.role == 'admin' %}
+                <li><a href="/admin" class="block px-4 py-2 text-sm hover:bg-mm-raised">Admin Panel</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm hover:bg-mm-raised">Sign out</a></li>
+              </ul>
+            </div>
+            <!-- Nav Dropdown menu (mobile) -->
+            <div class="z-50 hidden my-4 min-w-48 overflow-hidden rounded-xl border border-mm-line bg-mm-card text-mm-ink shadow-xl" id="nav-dropdown">
+              <nav aria-label="Main (mobile)">
+                <ul class="py-1">
+                  {% for endpoint, label, admin_only in menu_items if not admin_only or current_user.role == 'admin' %}
+                  {% set is_current = request.endpoint == endpoint %}
+                  <li>
+                    <a href="{{ url_for(endpoint) }}"{% if is_current %} aria-current="page"{% endif %} class="flex items-center px-4 py-2 text-sm {{ 'bg-mm-raised font-semibold' if is_current else 'hover:bg-mm-raised' }}">
+                      {{ label }}
+                      {% if endpoint == 'torrent_stats.render_stats_page' %}
+                      <span id="unsat-badge-mobile" class="hidden ml-2 nav-badge"></span>
+                      {% endif %}
+                    </a>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </nav>
+            </div>
+        </div>
+      </header>
+      <!-- Searchbar -->
+      <form action="{{ url_for('mam_api.get_mam_search_results') }}" method="post" role="search" class="max-w-full mx-auto my-6">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="search_query_navbar" class="sr-only">Search MyAnonamouse</label>
+        <div class="relative flex items-center rounded-xl bg-[#0d1a16]/90 shadow-lg ring-1 ring-white/10 transition focus-within:ring-2 focus-within:ring-green-400">
+            <svg class="pointer-events-none absolute left-4 h-5 w-5 text-emerald-200/70" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input type="search" id="search_query_navbar" name="search_query_navbar" class="h-14 w-full flex-1 rounded-xl border-0 bg-transparent pl-12 pr-2 text-[15px] text-white placeholder-emerald-100/60 focus:outline-none focus:[box-shadow:none]!" placeholder="Search MyAnonamouse…" required />
+            <button type="submit" id="submit_button_navbar" name="submit_button_navbar" class="btn btn-primary mr-2">Search</button>
+        </div>
+      </form>
+
+      {% if current_user.is_authenticated %}
+      {% import "_components.html" as ui %}
+      <!-- Dismissible Tutorial Banner (shown until dismissed) -->
+      {{ ui.banner('success', 'New: MAM Dynamic Seedbox Tutorial',
+           'Read how to use ASN-locked sessions, avoid rate limits, and ensure reliable IP updates.',
+           link=(url_for('tutorial'), 'Read the tutorial →'),
+           attrs={'id': 'tutorial-banner', 'class': 'hidden mb-4 shadow-md'},
+           dismiss_id='tutorial-banner-close') }}
+
+      {% if mam_session_alert %}
+      <!-- MAM Session Banner (shown until the problem is fixed) -->
+      {{ ui.banner('danger' if mam_session_alert.level == 'danger' else 'warn',
+           mam_session_alert.title, mam_session_alert.detail,
+           link=(url_for('settings.render_settings'), 'Update MAM ID in Settings →') if current_user.role == 'admin' else None,
+           attrs={'id': 'mam-session-banner', 'role': 'alert', 'class': 'mb-4 shadow-md'}) }}
+      {% endif %}
+
+      <!-- Failed Imports Banner (shown when imports fail after max retries) -->
+      {% call ui.banner('danger', 'Import Failures',
+           link=(url_for('torrent_stats.render_stats_page'), 'View failed transfers →'),
+           attrs={'id': 'import-failed-banner', 'class': 'hidden mb-4 shadow-md'},
+           dismiss_id='import-failed-banner-close') %}
+        <p class="mt-0.5"><span id="import-failed-count">0</span> book(s) failed to import after 3 attempts.</p>
+      {% endcall %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+
+      <!-- Footer -->
+      <footer id="momamouse-footer" class="mt-6 p-3 bg-transparent text-center text-sm text-green-100 dark:text-green-100 relative">
+        <p>🐭 Powered by <a class="text-white font-bold" href="https://www.myanonamouse.net/" target="_blank" rel="noopener noreferrer">MyAnonamouse</a> & Built with ❤️ by <a class="text-white font-bold" href="https://github.com/momamouse">momamouse</a></p>
+      </footer>
+    </div>
+
+    <script defer src="{{ url_for('static', filename='js/flowbite.min.js') }}"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/simple-datatables@9.0.3/dist/umd/simple-datatables.js" type="text/javascript"></script>
+    <!-- Chart.js will be loaded on-demand when graphs are shown -->
+    
+    <!-- External JavaScript modules -->
+    <script defer src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+
+    <script defer src="{{ url_for('static', filename='js/tables.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/tutorial-banner.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/import-failed-banner.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+    <script>
+      // --- Global Configuration ---
+      let userDateFormat = "YYYY-MM-DD"; // Default format, updated on page load
+      var baseUrl = "{{ url_for('index.render_index', start_date='START_DATE', end_date='END_DATE') }}";
+      
+      // Settings injected from Flask context processor
+      const disable_tutorial_messages = {{ disable_tutorial_messages|lower }};
+    
+      // --- DOM Element References (assuming they exist) ---
+      const datepicker = document.getElementById("datepicker");
+      const datepickerContainer = document.getElementById("datepicker-container");
+      const daysContainer = document.getElementById("days-container");
+      const currentMonthElement = document.getElementById("currentMonth");
+      const prevMonthButton = document.getElementById("prevMonth");
+      const nextMonthButton = document.getElementById("nextMonth");
+      const cancelButton = document.getElementById("cancelButton");
+      const applyButton = document.getElementById("applyButton");
+      const toggleDatepicker = document.getElementById("toggleDatepicker");
+    
+      // --- State Variables ---
+      let currentDate = new Date();
+      let selectedStartDate = null; // Stores Date object or null
+      let selectedEndDate = null;   // Stores Date object or null
+    
+      // --- Helper Functions ---
+    
+      /**
+       * Formats a Date object into a specified string format (DD.MM.YYYY, MM/DD/YYYY, etc.).
+       * Limited to replacing DD, MM, YYYY.
+       */
+      function formatDate(date, formatString) {
+        if (!date || !(date instanceof Date) || isNaN(date) || !formatString) {
+          return "";
+        }
+        // Use UTC methods to avoid timezone issues when extracting components for formatting
+        const day = String(date.getUTCDate()).padStart(2, '0');
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0'); // UTC Months are 0-indexed
+        const year = date.getUTCFullYear();
+    
+        let formatted = formatString;
+        formatted = formatted.replace("DD", day);
+        formatted = formatted.replace("MM", month);
+        formatted = formatted.replace("YYYY", year);
+    
+        return formatted;
+      }
+    
+      /**
+       * Formats a Date object into YYYY-MM-DD string format (ISO-like).
+       */
+      function formatDateToISOLike(date) {
+        if (!date || !(date instanceof Date) || isNaN(date)) {
+            return "";
+        }
+        // Use UTC methods here too for consistency
+        const day = String(date.getUTCDate()).padStart(2, '0');
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+        const year = date.getUTCFullYear();
+        return `${year}-${month}-${day}`;
+      }
+    
+      // --- Core Functions ---
+    
+      function renderCalendar() {
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+    
+        currentMonthElement.textContent = currentDate.toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric"
+        });
+    
+        // Build HTML string first to avoid multiple reflows (37x performance improvement)
+        let calendarHTML = '';
+        const firstDayOfMonth = new Date(year, month, 1).getDay();
+        const dayOffset = (firstDayOfMonth === 0) ? 6 : firstDayOfMonth - 1;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+    
+        // Add offset empty divs
+        for (let i = 0; i < dayOffset; i++) {
+          calendarHTML += `<div></div>`;
+        }
+    
+        // Add day cells
+        const startTimestamp = selectedStartDate ? selectedStartDate.getTime() : null;
+        const endTimestamp = selectedEndDate ? selectedEndDate.getTime() : null;
+        
+        for (let i = 1; i <= daysInMonth; i++) {
+          // Use UTC for data consistency, local date for display logic day number
+          const dayDate = new Date(Date.UTC(year, month, i));
+          const dayTimestamp = dayDate.getTime();
+          const dataDateString = formatDateToISOLike(dayDate); // DATA ALWAYS ISO LIKE
+    
+          let className =
+            "flex items-center justify-center cursor-pointer w-[46px] h-[46px] text-mm-ink hover:bg-mm-raised transition duration-300";
+    
+          // Comparisons using UTC timestamps
+          if (startTimestamp && dayTimestamp === startTimestamp) {
+             className += " bg-mm-accent text-mm-accent-ink rounded-l-full rounded-r-none";
+             if (endTimestamp && dayTimestamp === endTimestamp) {
+                 className += " rounded-r-full";
+             }
+          }
+          else if (endTimestamp && dayTimestamp === endTimestamp) {
+            className += " bg-mm-accent text-mm-accent-ink rounded-l-none rounded-r-full";
+          }
+          else if (startTimestamp && endTimestamp && dayTimestamp > startTimestamp && dayTimestamp < endTimestamp) {
+            className += " bg-mm-raised text-mm-ink rounded-none";
+          }
+           else {
+               className += " rounded-full";
+          }
+    
+          calendarHTML += `<div class="${className}" data-date="${dataDateString}">${i}</div>`;
+        }
+        
+        // Single DOM update instead of 37+ updates
+        daysContainer.innerHTML = calendarHTML;
+    
+        // Cache DOM query for click listeners
+        const dayElements = daysContainer.querySelectorAll("div[data-date]");
+        dayElements.forEach((dayElement) => {
+          dayElement.addEventListener("click", function (event) {
+            event.stopPropagation();
+            const selectedDateString = this.dataset.date; // YYYY-MM-DD
+            if (!selectedDateString) return;
+    
+            // Parse YYYY-MM-DD string. Create date in UTC.
+            const parts = selectedDateString.split('-').map(Number);
+            const clickedDateObj = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    
+            if (isNaN(clickedDateObj)) return;
+    
+            const clickedTimestamp = clickedDateObj.getTime();
+    
+            if (!selectedStartDate || (selectedStartDate && selectedEndDate)) {
+                selectedStartDate = clickedDateObj;
+                selectedEndDate = null;
+            } else {
+                const startTimestamp = selectedStartDate.getTime();
+                if (clickedTimestamp < startTimestamp) {
+                    selectedEndDate = selectedStartDate;
+                    selectedStartDate = clickedDateObj;
+                } else if (clickedTimestamp === startTimestamp) {
+                    selectedStartDate = clickedDateObj; // Re-select start
+                    selectedEndDate = null; // Clear end
+                } else {
+                    selectedEndDate = clickedDateObj;
+                }
+            }
+    
+            updateInput(); // Update display using global userDateFormat
+            renderCalendar();
+          });
+        });
+      }
+    
+      function updateInput() {
+        // Reads the global userDateFormat variable
+        if (selectedStartDate && selectedEndDate) {
+          datepicker.value = `${formatDate(selectedStartDate, userDateFormat)} - ${formatDate(selectedEndDate, userDateFormat)}`;
+        } else if (selectedStartDate) {
+          datepicker.value = formatDate(selectedStartDate, userDateFormat);
+        } else {
+          datepicker.value = "";
+        }
+      }
+    
+      // --- Event Listener Setup (Synchronous Function) ---
+      function setupEventListeners() {
+        datepicker.addEventListener("click", function (event) {
+            event.stopPropagation();
+            const currentlyHidden = datepickerContainer.classList.contains("hidden");
+            if (currentlyHidden) {
+                // Set calendar view to selected month or current month when opening
+                const viewDate = selectedStartDate ? new Date(selectedStartDate.getUTCFullYear(), selectedStartDate.getUTCMonth(), 1) : new Date();
+                viewDate.setDate(1); // Ensure it's the start of the month
+                currentDate = viewDate;
+                renderCalendar();
+            }
+            datepickerContainer.classList.toggle("hidden");
+        });
+    
+        toggleDatepicker.addEventListener("click", function (event) {
+            event.stopPropagation();
+            const currentlyHidden = datepickerContainer.classList.contains("hidden");
+            if (currentlyHidden) {
+                 const viewDate = selectedStartDate ? new Date(selectedStartDate.getUTCFullYear(), selectedStartDate.getUTCMonth(), 1) : new Date();
+                 viewDate.setDate(1);
+                 currentDate = viewDate;
+                 renderCalendar();
+            }
+            datepickerContainer.classList.toggle("hidden");
+        });
+        // Debounce timer for month navigation to prevent rapid re-renders
+        let calendarDebounceTimer = null;
+        
+        function debouncedRenderCalendar() {
+            if (calendarDebounceTimer) {
+                clearTimeout(calendarDebounceTimer);
+            }
+            calendarDebounceTimer = setTimeout(() => {
+                renderCalendar();
+                calendarDebounceTimer = null;
+            }, 50);
+        }
+    
+        prevMonthButton.addEventListener("click", function () {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            debouncedRenderCalendar();
+        });
+    
+        nextMonthButton.addEventListener("click", function () {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            debouncedRenderCalendar();
+        });
+    
+        cancelButton.addEventListener("click", function () {
+            datepickerContainer.classList.add("hidden");
+        });
+    
+        applyButton.addEventListener("click", function () {
+            updateInput(); // Update display one last time
+    
+            const isoStartDate = formatDateToISOLike(selectedStartDate);
+            const isoEndDate = formatDateToISOLike(selectedEndDate);
+    
+            if (isoStartDate && isoEndDate) {
+              outputValue = `${isoStartDate} - ${isoEndDate}`;
+            } else if (isoStartDate) {
+              outputValue = isoStartDate;
+            }
+            datepickerContainer.classList.add("hidden");
+            console.log("START_DATE = " + isoStartDate + " END_DATE = " + isoEndDate); // Output is ALWAYS YYYY-MM-DD
+            // Replace the dummy values in bseUrl with the selected dates
+            var newUrl = baseUrl.replace('START_DATE', isoStartDate)
+                          .replace('END_DATE', isoEndDate);
+            window.location.href = newUrl;
+        });
+    
+        document.addEventListener("click", function (event) {
+            if (
+              !datepickerContainer.classList.contains("hidden") &&
+              !datepicker.contains(event.target) &&
+              !datepickerContainer.contains(event.target)
+            ) {
+              datepickerContainer.classList.add("hidden");
+            }
+        });
+      }
+    
+      // --- Main Setup Function for Datepicker (Synchronous) ---
+      function setupDatepicker() {
+        // Check if elements exist before proceeding
+         if (!datepicker || !datepickerContainer || !daysContainer || !currentMonthElement ||
+             !prevMonthButton || !nextMonthButton || !cancelButton || !applyButton || !toggleDatepicker) {
+              // Silently skip if datepicker elements don't exist (normal on pages without datepicker)
+              return;
+         }
+    
+        console.log("Setting up datepicker with format:", userDateFormat);
+        // Initial setup that might depend on the format or state
+        updateInput(); // Update display based on initial state & format
+        setupEventListeners(); // Attach all event listeners
+        // NOTE: renderCalendar() is called when the datepicker is opened, not usually needed here.
+      }
+    
+      // --- Fetch Format on Page Load and Trigger Setup ---
+      document.addEventListener('DOMContentLoaded', () => {
+        // Use an async IIFE to fetch data without blocking
+        (async () => {
+          console.log("Fetching date format on page load...");
+          try {
+            const response = await fetch('/settings/dateformat'); // Your Flask endpoint
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            if (data && data.date_format) {
+              userDateFormat = data.date_format; // Update global variable
+              console.log("Using date format:", userDateFormat);
+            } else {
+              // Keep default format but log a warning
+              console.warn("Received invalid format data from API, using default:", userDateFormat);
+            }
+          } catch (error) {
+            // Keep default format but log the error
+            console.error("Failed to fetch date format, using default:", userDateFormat, error);
+          } finally {
+            // CRITICAL: Call the main setup function AFTER the fetch attempt.
+            // This ensures setup uses the fetched format or the default if fetch failed.
+            setupDatepicker();
+          }
+        })(); // Immediately invoke the async function
+
+        // Update unsatisfied badge
+        async function updateUnsatBadge() {
+          try {
+            const response = await fetch('/api/stats/mam');
+            const data = await response.json();
+            
+            const unsatCount = data.stats.unsat?.count || 0;
+            const unsatLimit = data.stats.unsat?.limit || 100;
+            
+            if (unsatCount > 0) {
+              const percentage = (unsatCount / unsatLimit) * 100;
+              let badgeClass = 'nav-badge';
+              
+              if (percentage >= 90) {
+                badgeClass = 'nav-badge nav-badge-danger animate-pulse';
+              } else if (percentage >= 80) {
+                badgeClass = 'nav-badge nav-badge-warn';
+              }
+              
+              // Update desktop badge
+              const desktopBadge = document.getElementById('unsat-badge');
+              if (desktopBadge) {
+                desktopBadge.textContent = unsatCount;
+                desktopBadge.className = badgeClass;
+                desktopBadge.classList.remove('hidden');
+              }
+              
+              // Update mobile badge
+              const mobileBadge = document.getElementById('unsat-badge-mobile');
+              if (mobileBadge) {
+                mobileBadge.textContent = unsatCount;
+                mobileBadge.className = `ml-2 ${badgeClass}`;
+                mobileBadge.classList.remove('hidden');
+              }
+            }
+          } catch (error) {
+            console.error('Failed to fetch unsat badge data:', error);
+          }
+        }
+        
+        // Update badge on load and every 2 minutes
+        updateUnsatBadge();
+        const unsatBadgeInterval = setInterval(updateUnsatBadge, 120000);
+        
+        // Clear interval on page unload to prevent memory leak
+        window.addEventListener('beforeunload', () => {
+          clearInterval(unsatBadgeInterval);
+        });
+
+        // Momamouse footer behavior (global for all pages)
+        (function() {
+          const footer = document.getElementById('momamouse-says');
+          const closeBtn = document.getElementById('momamouse-says-close');
+          const disabledInSettings = {{ disable_momamouse_says|lower }};
+          
+          // Only proceed if footer exists on this page
+          if (!footer) return;
+          
+          // Hide if disabled in settings
+          if (disabledInSettings) {
+            footer.classList.add('hidden');
+            return;
+          }
+
+          // Show the footer with animation
+          try {
+            const seen = sessionStorage.getItem('momamouse_footer_seen') === 'true';
+            
+            if (!seen) {
+              // First time this session - animate in
+              requestAnimationFrame(() => {
+                footer.classList.remove('opacity-0', 'translate-y-1');
+              });
+              sessionStorage.setItem('momamouse_footer_seen', 'true');
+            } else {
+              // Already seen this session - just show it
+              footer.classList.remove('opacity-0', 'translate-y-1');
+            }
+          } catch (e) {
+            // Fallback if sessionStorage fails
+            footer.classList.remove('opacity-0', 'translate-y-1');
+          }
+
+          // Close button handler - only dismisses for current page view
+          // Footer will reappear on next page load/navigation
+          if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+              footer.classList.add('hidden');
+            });
+          }
+        })();
+
+      });
+    </script>
+</body>
+</html>

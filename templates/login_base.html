@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>   
+    <!-- Favicons and PWA -->
+    <link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg"/>
+    <link rel="shortcut icon" href="/static/icons/favicon.svg"/>
+    <link rel="apple-touch-icon" href="/static/icons/favicon.svg"/>
+    <link rel="mask-icon" href="/static/icons/favicon.svg" color="#16a34a"/>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+    <meta name="apple-mobile-web-app-title" content="Momamouse"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="theme-color" content="#16a34a"/>
+    
+    <link rel="manifest" href="/api/manifest.json"/>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+      // Attach the CSRF token to every same-origin state-changing fetch()
+      (function () {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const originalFetch = window.fetch;
+        window.fetch = function (input, init = {}) {
+          const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+          const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+          if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && url.origin === window.location.origin) {
+            init.headers = new Headers(init.headers || (input instanceof Request ? input.headers : {}));
+            init.headers.set('X-CSRFToken', csrfToken);
+          }
+          return originalFetch(input, init);
+        };
+      })();
+    </script>
+    <link href="{{ url_for('static', filename='css/dist/output.css') }}" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>{% block title %}{% endblock %}</title>
+    <script>
+      // Set the theme before first paint to avoid a flash: a saved choice wins, otherwise follow the system
+      (function () {
+        let saved = null;
+        try { saved = localStorage.getItem('color-theme'); } catch (e) {}
+        const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+</head>
+<body class="bg-green-100 dark:bg-zinc-800 flex justify-center items-center min-h-dvh py-4"> 
+    <div class="fixed inset-0 pattern-zigzag-3d pattern-green-500 pattern-bg-white dark:pattern-bg-gray-800 pattern-size-24 pattern-opacity-10 z-[-1]"></div>
+    <button id="theme-toggle" type="button" class="mt-6 mr-6 shadow-lg absolute top-0 right-0 cursor-pointer dark:bg-emerald-900 bg-green-900/50 text-lime-100 hover:text-lime-100 hover:bg-emerald-600/50 focus:outline-none focus:ring-2 focus:ring-green-500 hover:ring-2 hover:ring-green-500 dark:hover:ring-2 dark:hover:ring-lime-100 dark:focus:ring-lime-100 rounded-full text-sm p-2.5 transition duration-300">
+      <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+      <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+    </button>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    <!-- Flashed Messages -->
+    {% if messages %}
+      <div id="notification-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2">
+        {% for category, message in messages %}
+          <div class="bg-{{ {'success': 'green', 'warning': 'yellow', 'danger': 'red', 'info': 'blue'}.get(category, 'green') }}-200 border border-{{ {'success': 'green', 'warning': 'yellow', 'danger': 'red', 'info': 'blue'}.get(category, 'green') }}-400 text-{{ {'success': 'green', 'warning': 'yellow', 'danger': 'red', 'info': 'blue'}.get(category, 'green') }}-700 px-4 py-2 rounded shadow-md flex justify-between items-center">
+            <span class="block sm:inline pr-6">{{ message }}</span>
+            <button class="ml-2 text-{{ {'success': 'green', 'warning': 'yellow', 'danger': 'red', 'info': 'blue'}.get(category, 'green') }}-500 hover:text-{{ {'success': 'green', 'warning': 'yellow', 'danger': 'red', 'info': 'blue'}.get(category, 'green') }}-700 font-bold close-btn">
+              &times;
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const notificationContainer = document.getElementById('notification-container');
+          if (notificationContainer) {
+            const closeButtons = notificationContainer.querySelectorAll('.close-btn');
+            closeButtons.forEach(button => {
+              button.addEventListener('click', (event) => {
+                const notification = event.target.parentNode;
+                notification.remove();
+              });
+            });
+            // Auto-hide notifications after 5 seconds
+            setTimeout(() => {
+              const notifications = notificationContainer.querySelectorAll('div');
+              notifications.forEach(notification => {
+                notification.remove();
+              });
+            }, 5000);
+          }
+        });
+      </script>
+    {% endif %}
+  {% endwith %}
+    <div id="ui-box" class="animated-background bg-linear-to-br mx-4 from-green-800 to-teal-800 via-emerald-700 p-8 rounded-xl shadow-2xl w-full max-w-md lg:mx-4">
+        {% block content %}{% endblock %}
+    </div>
+    <script src="{{ url_for('static', filename='js/flowbite.min.js') }}"></script>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script> -->
+    <script src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
+</body>
+</html>

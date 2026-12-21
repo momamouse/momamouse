@@ -1,0 +1,662 @@
+/* Light mode defaults */
+.dataTables_wrapper {
+    color: #374151 !important;
+    background-color: #f9fafb !important;
+    padding-bottom: 10px !important;
+}
+
+.datatable-wrapper .datatable-table tbody tr {
+    border-bottom: 1px solid transparent;
+    background: var(--color-emerald-100);
+}
+
+table.dataTable tbody tr {
+    background-color: #ffffff !important;
+}
+
+table.dataTable tbody tr:hover {
+    background-color: #f3f4f6 !important;
+}
+
+.dataTables_length{
+    color: #374151 !important;
+    padding-left: 20px !important;
+    padding-top: 10px !important;
+    font-weight: 600;
+}
+
+.dataTables_wrapper .dataTables_length select{
+    color: #374151 !important;
+    margin-left: 10px !important;
+    margin-right: 8px !important;
+    background-color: #ffffff !important;
+    border-radius: 0.375rem !important;
+    border: 1px solid #d1d5db !important;
+    font-weight: 600 !important;
+    padding: 0.25rem 0.5rem !important;
+}
+
+.dataTables_filter{
+    color: #374151 !important;
+    font-weight: 600 !important;
+    margin-top: 10px !important;
+    margin-right: 16px !important;
+}
+
+.dataTables_wrapper .dataTables_filter input{
+    margin-left: 12px !important;
+    border-radius: 0.375rem !important;
+    border: 1px solid #d1d5db !important;
+    background-color: #ffffff !important;
+    color: #064e3b !important;
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem !important;
+    font-weight: 600 !important;
+}
+
+.dataTables_info{
+    color: #374151 !important;
+    font-weight: 600 !important;
+    margin-left: 20px !important;
+    padding-top: 15px !important;
+}
+
+.paginate_button{
+    color: #374151 !important;
+    font-weight: 600;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.375rem !important;
+    margin: 0 0.25rem !important;
+}
+
+.paginate_button.previous.disabled,
+.paginate_button.next.disabled {
+    background-color: #f3f4f6 !important;
+    color: #9ca3af !important;
+    font-weight: 600 !important;
+    border: 1px solid #e5e7eb !important;
+}
+
+.paginate_button.current{
+    background-color: #10b981 !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    border: 1px solid #10b981 !important;
+}
+
+.paginate_button.next,
+.paginate_button.previous {
+    background-color: #ffffff !important;
+    color: #374151 !important;
+    font-weight: 600 !important;
+    border: 1px solid #d1d5db !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled, 
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover, 
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled:active{
+    color: #9ca3af !important;
+    background-color: #f3f4f6 !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button{
+    border: 1px solid #d1d5db !important;
+    background-color: #ffffff !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover{
+    background-color: #f3f4f6 !important;
+    border: 1px solid #10b981 !important;
+    color: #10b981 !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button:active{
+    background-color: #d1fae5 !important;
+    border: 1px solid #10b981 !important;
+}
+
+/* Dark mode styles */
+.dark .datatable-wrapper .datatable-table thead {
+    color: var(--color-gray-50);
+    background-color: var(--color-gray-700) !important;
+    font-size: .75rem;
+}
+
+.dark .dataTables_wrapper {
+    color: #e5e7eb !important;
+    background-color: #1f2937 !important;
+}
+
+.dark table.dataTable tbody tr {
+    background-color: #374151 !important;
+}
+
+.dark table.dataTable tbody tr:hover {
+    background-color: #4b5563 !important;
+}
+
+.dark .dataTables_length,
+.dark .dataTables_filter,
+.dark .dataTables_info {
+    color: #e5e7eb !important;
+}
+
+.dark .dataTables_wrapper .dataTables_length select {
+    color: #e5e7eb !important;
+    background-color: #374151 !important;
+    border-color: #4b5563 !important;
+}
+
+.dark .dataTables_wrapper .dataTables_filter input {
+    border-color: #4b5563 !important;
+    background-color: #374151 !important;
+    color: #ffffff !important;
+}
+
+.dark .paginate_button {
+    color: #e5e7eb !important;
+}
+
+.dark .paginate_button.previous.disabled,
+.dark .paginate_button.next.disabled {
+    background-color: #374151 !important;
+    color: #6b7280 !important;
+    border-color: #4b5563 !important;
+}
+
+.dark .paginate_button.current {
+    background-color: #10b981 !important;
+    color: #ffffff !important;
+    border-color: #10b981 !important;
+}
+
+.dark .paginate_button.next,
+.dark .paginate_button.previous {
+    background-color: #374151 !important;
+    color: #e5e7eb !important;
+    border-color: #4b5563 !important;
+}
+
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover,
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:active {
+    color: #6b7280 !important;
+    background-color: #374151 !important;
+}
+
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button {
+    border-color: #4b5563 !important;
+    background-color: #374151 !important;
+}
+
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background-color: #4b5563 !important;
+    border-color: #10b981 !important;
+    color: #10b981 !important;
+}
+
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button:active {
+    background-color: #065f46 !important;
+    border-color: #10b981 !important;
+}
+
+.search-table-wrapper {
+    overflow-x: auto;
+    width: 90vw;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button.current, .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover{
+    color: whitesmoke !important;
+    background: #212529;
+}
+
+.datatable-wrapper  .datatable-top {
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+}
+
+.datatable-wrapper  .datatable-top {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+}
+
+/* The only horizontal scroller: header and body are one table inside it, so they scroll together */
+.datatable-wrapper {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.datatable-wrapper .datatable-container {
+    overflow-x: auto;
+    background-color: transparent;
+}
+
+.dark .datatable-wrapper .datatable-container {
+    background-color: var(--color-gray-800);
+}
+
+.datatable-wrapper .datatable-bottom {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    display: flex;
+}
+
+.datatable-wrapper .datatable-table thead {
+    color: var(--color-white);
+    background-color: color-mix(in oklab,var(--color-green-700)80%,transparent) !important;
+    font-size: .75rem;
+}
+
+.dark .datatable-wrapper .datatable-table tbody tr {
+    border-bottom: 1px solid var(--color-gray-700);
+    background: transparent;
+}
+
+.datatable-wrapper .datatable-bottom .datatable-info {
+    color: var(--color-emerald-900);
+    font-size: .875rem;
+    font-weight: bold;
+    margin-top: 1rem;
+    line-height: 16px;
+}
+
+.dark .datatable-wrapper .datatable-bottom .datatable-info {
+    color: var(--color-white);
+    font-size: .875rem;
+    font-weight: bold;
+    margin-top: 1rem;
+    line-height: 16px;
+}
+
+.datatable-wrapper .datatable-top .datatable-dropdown {
+    color: var(--color-gray-50);
+    font-size: .875rem;
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Takes the rest of the top row (right-aligned); wraps to its own full-width line on small screens */
+div.datatable-search {
+    flex: 1 1 12rem;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+
+.datatable-wrapper .datatable-search .datatable-input {
+    color: var(--color-emerald-900);
+    border: 1px solid var(--color-green-500);
+    background-color: #064e3b;
+    border-radius: .5rem;
+    font-size: .875rem;
+    width: 100%;
+    max-width: 30rem;
+}
+
+.dark .datatable-wrapper .datatable-search .datatable-input {
+    color: var(--color-gray-50);
+    border: 1px solid var(--color-gray-700);
+    background-color: var(--color-gray-700);
+    border-radius: .5rem;
+    font-size: .875rem;
+    width: 100%;
+    max-width: 30rem;
+}
+
+
+.datatable-wrapper .datatable-search .datatable-input:focus {
+    border-color: var(--color-green-500);
+}
+
+:is([type=text],[type=email],[type=url],[type=password],[type=number],[type=date],[type=datetime-local],[type=month],[type=search],[type=tel],[type=time],[type=week],[multiple],textarea,select):focus {
+    outline-offset: 2px;
+    --tw-ring-inset: var(--tw-empty, );
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-color: var(--color-green-500);
+    --tw-ring-offset-shadow: var(--tw-ring-inset)0 0 0 var(--tw-ring-offset-width)var(--tw-ring-offset-color);
+    --tw-ring-shadow: var(--tw-ring-inset)0 0 0 calc(1px + var(--tw-ring-offset-width))var(--tw-ring-color);
+    box-shadow: var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);
+    border-color: var(--color-green-500);
+    outline: 2px solid #0000;
+    background-color: #064e3b;
+}
+
+.dark :is([type=text],[type=email],[type=url],[type=password],[type=number],[type=date],[type=datetime-local],[type=month],[type=search],[type=tel],[type=time],[type=week],[multiple],textarea,select):focus {
+    outline-offset: 2px;
+    --tw-ring-inset: var(--tw-empty, );
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-color: var(--color-green-500);
+    --tw-ring-offset-shadow: var(--tw-ring-inset)0 0 0 var(--tw-ring-offset-width)var(--tw-ring-offset-color);
+    --tw-ring-shadow: var(--tw-ring-inset)0 0 0 calc(1px + var(--tw-ring-offset-width))var(--tw-ring-color);
+    box-shadow: var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);
+    border-color: var(--color-green-500);
+    outline: 2px solid #0000;
+}
+
+.datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector {
+    background-color: color-mix(in oklab,var(--color-green-100)80%,transparent);
+    color: var(--color-emerald-900);
+    border: 1px solid var(--color-green-500);
+    border-radius: .5rem;
+    min-width: 4rem;
+    margin-right: .5rem;
+    font-size: .875rem;
+    padding-right: 1rem;
+}
+
+.dark .datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector {
+    background-color: var(--color-gray-700);
+    color: var(--color-gray-300);
+    border: 1px solid var(--color-gray-700);
+    border-radius: .5rem;
+    min-width: 4rem;
+    margin-right: .5rem;
+    font-size: .875rem;
+    padding-right: 1rem;
+}
+
+.datatable-dropdown > label {
+    color: var(--color-emerald-900);
+    display: flex;
+    align-items: center;
+    text-wrap: auto;
+    line-height: 16px;
+}
+
+.dark .datatable-dropdown > label {
+    color: var(--color-white);
+    display: flex;
+    align-items: center;
+    text-wrap: auto;
+    line-height: 16px;
+}
+
+.datatable-pagination-list {
+    background-color: color-mix(in oklab,var(--color-green-700)80%,transparent);
+    border-radius: 4px;
+    gap: 3px;
+}
+
+.dark .datatable-pagination-list {
+    background-color: var(--color-gray-800);
+    border-radius: 4px;
+    gap: 3px;
+}
+
+.datatable-pagination-list-item-link {
+    font-weight: bold;
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:first-of-type .datatable-pagination-list-item-link, .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:last-of-type .datatable-pagination-list-item-link, .dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:first-of-type .datatable-pagination-list-item-link, .dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:last-of-type .datatable-pagination-list-item-link {
+    color: white;
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item-link {
+    color: var(--color-gray-200);
+    border-top: 1px solid var(--color-gray-300);
+    border-bottom: 1px solid var(--color-gray-300);
+    border-right: 1px solid var(--color-gray-300);
+    align-items: center;
+    height: 2rem;
+    padding-left: .75rem;
+    padding-right: .75rem;
+    font-size: .875rem;
+    font-weight: 500;
+    display: flex;
+    cursor: pointer;
+}
+
+input.datatable-input::placeholder {
+    color: var(--color-gray-100);
+}
+
+tr.bg-green-100\/80.border-b.dark\:bg-gray-800.dark\:border-gray-700.hover\:bg-gray-50.dark\:hover\:bg-gray-600:hover {
+    background-color: var(--color-green-200);
+}
+
+.dark tr.bg-green-100\/80.border-b.dark\:bg-gray-800.dark\:border-gray-700.hover\:bg-gray-50.dark\:hover\:bg-gray-600:hover {
+    background-color: var(--color-gray-700);
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-green-500);
+    border-radius: 10%;
+}
+
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-gray-700);
+    border-radius: 10%;
+}
+
+/* .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:first-of-type .datatable-pagination-list-item-link:hover:after {
+    content: url("data:image/svg+xml,%3csvg aria-hidden='true' xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 24 24'%3e %3cpath stroke='oklch(1 0.027 264.364)' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m14 8-4 4 4 4'/%3e %3c/svg%3e");
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:last-of-type .datatable-pagination-list-item-link:hover:after {
+    content: url("data:image/svg+xml,%3csvg aria-hidden='true' xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 24 24'%3e %3cpath stroke='oklch(1 0.027 264.364)' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m10 16 4-4-4-4'/%3e %3c/svg%3e");
+} */
+
+nav.datatable-pagination {
+    margin-top: 1rem;
+}
+
+li.datatable-pagination-list-item {
+    border-radius: 10%;
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item-link {
+    color: var(--color-gray-200);
+    border: none;
+    align-items: center;
+    height: 2rem;
+    padding-left: .75rem;
+    padding-right: .75rem;
+    font-size: .875rem;
+    font-weight: 500;
+    display: flex;
+}
+
+li.datatable-pagination-list-item.datatable-active {
+    background-color: var(--color-green-500);
+}
+
+.dark li.datatable-pagination-list-item.datatable-active {
+    background-color: var(--color-emerald-600);
+}
+
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-active .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-green-400);
+    border-radius: 4px;
+}
+
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-active .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-emerald-500);
+    border-radius: 4px;
+}
+/* ------------------------------------------------------------------ */
+/* Token restyle: tables sit on .card surfaces and use the mm-* colours */
+/* ------------------------------------------------------------------ */
+.datatable-wrapper .datatable-table thead,
+.dark .datatable-wrapper .datatable-table thead {
+    color: var(--color-mm-muted);
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--color-mm-line-strong);
+}
+.datatable-wrapper .datatable-table th,
+.datatable-wrapper .datatable-table th a.datatable-sorter {
+    color: var(--color-mm-muted);
+    font-weight: 600;
+    letter-spacing: 0.025em;
+}
+.datatable-wrapper .datatable-table tbody tr,
+.dark .datatable-wrapper .datatable-table tbody tr {
+    background: transparent;
+    border-bottom: 1px solid var(--color-mm-line);
+}
+.datatable-wrapper .datatable-table tbody tr:hover {
+    background: var(--color-mm-raised);
+}
+.datatable-wrapper .datatable-container,
+.dark .datatable-wrapper .datatable-container {
+    background-color: transparent;
+    border-bottom: 0;
+}
+.datatable-wrapper .datatable-search .datatable-input,
+.dark .datatable-wrapper .datatable-search .datatable-input,
+.datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector,
+.dark .datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector {
+    color: var(--color-mm-ink);
+    background-color: var(--color-mm-inset);
+    border: 1px solid var(--color-mm-line-strong);
+    border-radius: 10px;
+}
+.datatable-wrapper .datatable-search .datatable-input::placeholder {
+    color: var(--color-mm-muted);
+}
+.datatable-dropdown > label,
+.dark .datatable-dropdown > label,
+.datatable-wrapper .datatable-bottom .datatable-info,
+.dark .datatable-wrapper .datatable-bottom .datatable-info {
+    color: var(--color-mm-muted);
+    font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pagination, per-page select and search: mm tokens, both themes.     */
+/* Placed last and marked !important to beat Flowbite's datatable CSS  */
+/* and the older overrides above.                                      */
+/* ------------------------------------------------------------------ */
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list,
+.datatable-pagination-list,
+.dark .datatable-pagination-list {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.25rem !important;
+    height: auto !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+li.datatable-pagination-list-item,
+li.datatable-pagination-list-item.datatable-active,
+.dark li.datatable-pagination-list-item.datatable-active {
+    background: transparent !important;
+    border-radius: 0.5rem !important;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:first-of-type .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:last-of-type .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:first-of-type .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:last-of-type .datatable-pagination-list-item-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 2.25rem !important;
+    min-width: 2.25rem !important;
+    padding: 0 0.625rem !important;
+    border: 0 !important;
+    border-radius: 0.5rem !important;
+    background-color: transparent !important;
+    color: var(--color-mm-ink) !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item:hover .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item .datatable-pagination-list-item-link:hover,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-mm-raised) !important;
+    color: var(--color-mm-ink) !important;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item-link:focus-visible {
+    outline: 2px solid var(--color-mm-accent);
+    outline-offset: 1px;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-active .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-active .datatable-pagination-list-item-link:hover,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-active .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-active .datatable-pagination-list-item-link:hover {
+    background-color: var(--color-mm-accent) !important;
+    color: var(--color-mm-accent-ink) !important;
+    cursor: default;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-ellipsis .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-ellipsis .datatable-pagination-list-item-link:hover,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-ellipsis .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-ellipsis .datatable-pagination-list-item-link:hover {
+    background-color: transparent !important;
+    color: var(--color-mm-muted) !important;
+    cursor: default;
+}
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-disabled .datatable-pagination-list-item-link,
+.datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-disabled .datatable-pagination-list-item-link:hover,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-disabled .datatable-pagination-list-item-link,
+.dark .datatable-wrapper .datatable-bottom .datatable-pagination .datatable-pagination-list-item.datatable-disabled .datatable-pagination-list-item-link:hover {
+    background-color: transparent !important;
+    color: var(--color-mm-muted) !important;
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* "Showing 1 to 10 of 100 entries" and the per-page label */
+.datatable-wrapper .datatable-bottom .datatable-info,
+.dark .datatable-wrapper .datatable-bottom .datatable-info,
+.datatable-dropdown > label,
+.dark .datatable-dropdown > label {
+    color: var(--color-mm-muted) !important;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Per-page select and table search: same look as .field */
+.datatable-wrapper .datatable-search .datatable-input,
+.dark .datatable-wrapper .datatable-search .datatable-input,
+.datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector,
+.dark .datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector {
+    height: 2.75rem !important;
+    border: 1px solid var(--color-mm-line-strong) !important;
+    border-radius: 10px !important;
+    background-color: var(--color-mm-inset) !important;
+    color: var(--color-mm-ink) !important;
+    font-size: 15px !important;
+    box-shadow: none !important;
+    transition: border-color 150ms, box-shadow 150ms;
+}
+.datatable-wrapper .datatable-search .datatable-input,
+.dark .datatable-wrapper .datatable-search .datatable-input {
+    padding-inline: 0.875rem !important;
+}
+.datatable-wrapper .datatable-search .datatable-input::placeholder,
+input.datatable-input::placeholder {
+    color: var(--color-mm-muted) !important;
+    opacity: 0.8;
+}
+.datatable-wrapper .datatable-search .datatable-input:focus,
+.dark .datatable-wrapper .datatable-search .datatable-input:focus,
+.datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector:focus,
+.dark .datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector:focus {
+    outline: none !important;
+    border-color: var(--color-green-500) !important;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-green-500) 30%, transparent) !important;
+}
+.datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector,
+.dark .datatable-wrapper .datatable-top .datatable-dropdown .datatable-selector {
+    padding-left: 0.75rem !important;
+    padding-right: 2.25rem !important;
+}

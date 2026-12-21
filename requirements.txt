@@ -1,0 +1,15 @@
+cherrypy
+flask
+Flask-SQLAlchemy
+Flask-WTF
+Flask-Login
+Flask-Admin
+Flask-Caching
+email-validator
+requests
+apscheduler
+# selenium
+# chromedriver_autoinstaller
+qbittorrent-api
+transmission-rpc
+deluge-client

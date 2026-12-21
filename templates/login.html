@@ -1,0 +1,66 @@
+{% extends 'login_base.html' %}
+{% block title %}Login to Momamouse{% endblock %}
+{% block content %}
+    <h1 class="text-3xl font-bold text-white dark:text-stone-50 mb-8">Login to Momamouse</h1>
+    <form id="login-form" method="POST" action="{{ url_for('login') }}" class="space-y-4">
+        {{ form.hidden_tag() }}
+        <div>
+            <label for="username" class="block text-gray-50 text-sm font-bold mb-2">Username:</label>
+            {{ form.username(class="form-input shadow dark:bg-zinc-800 text-emerald-800 bg-green-100 border-none appearance-none rounded w-full py-2 px-3 dark:text-gray-50 leading-tight focus:ring focus:ring-green-400 focus:ring-3 hover:ring-3 hover:ring-green-500 transition duration-300") }}
+            {% if form.username.errors %}
+                <p class="text-red-500 text-xs italic mt-1">{{ form.username.errors|join(', ') }}</p>
+            {% endif %}
+        </div>
+        <div>
+            <label for="password" class="block text-gray-50 text-sm font-bold mb-2">Password:</label>
+            {{ form.password(class="form-input mb-2 shadow dark:bg-zinc-800 text-emerald-800 bg-green-100 border-none appearance-none rounded w-full py-2 px-3 dark:text-gray-50 leading-tight focus:ring focus:ring-green-400 focus:ring-3 hover:ring-3 hover:ring-green-500 transition duration-300", type="password") }}
+            {% if form.password.errors %}
+                <p class="text-red-500 text-xs italic mt-1">{{ form.password.errors|join(', ') }}</p>
+            {% endif %}
+        </div>
+        <div>
+            {{ form.remember_me.label(class="text-gray-50 text-sm font-bold mb-2") }}
+            {{ form.remember_me(class="form-checkbox ml-1 border-none leading-tight bg-green-500 rounded focus:ring-1 text-green-500 focus:ring-green-400 hover:bg-green-400 transition duration-300")}}
+        </div>
+        <button type="submit" class="btn btn-primary mt-3 w-full">Login</button>
+         <div class="text-center">
+                <p class="text-gray-50 text-sm">Need an account? Ask your Momamouse admin to create one for you.</p>
+         </div>
+    </form>
+    <div id="error-message" class="mt-4 text-center text-orange-500 font-semibold" style="display: none;"></div>
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const errorMessage = document.getElementById('error-message');
+        const UIBox = document.getElementById('ui-box');
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Prevent the default form submission
+
+            const formData = new FormData(loginForm);
+            const response = await fetch('/login', {
+                method: 'POST',
+                body: formData,
+            });
+
+            const data = await response.json();
+            
+            if (response.ok && data.success) {
+                // If login was successful, redirect to the provided URL
+                window.location.href = data.redirect;
+            } else {
+                // If the login was unsuccessful, handle the error
+                errorMessage.textContent = data.message || 'Login failed. Please try again.';
+                errorMessage.style.display = 'block';
+                UIBox.classList.add('error-shake');
+                UIBox.style.backgroundColor = '#fecaca'; // Light red
+                UIBox.style.transition = 'background-color 0.5s ease'; // Smooth transition
+
+                setTimeout(() => {
+                    UIBox.classList.remove('error-shake');
+                    UIBox.style.backgroundColor = ''; // Revert to original
+                    errorMessage.style.display = 'none';
+                }, 3000); // 3 seconds
+            }
+        });
+    </script>
+{% endblock %}

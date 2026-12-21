@@ -1,0 +1,18 @@
+---
+services:
+  momamouse:
+    image: momamouse:latest
+    container_name: momamouse
+    ports:
+      - 5000:5000 # Change the left port to your needs, not the right
+    environment:
+      - TZ=UTC # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      - WEB_UI_PORT=5000 # If you change this, also change it above in ports
+    volumes:
+      - ./config:/config:rw  # Persistent storage for database and logs
+      - ./data/import:/data/import:rw  # Shared import folder (must match your library app's import folder)
+      # REQUIRED for Library Import: Bind this to your download client's save directory
+      # Example: /path/to/qbittorrent/downloads:/torrents:ro
+      # Example: /mnt/storage/torrents:/torrents:ro
+      # - /path/to/your/downloads:/torrents:ro
+    restart: unless-stopped

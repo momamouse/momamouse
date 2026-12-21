@@ -1,0 +1,632 @@
+{% extends "layout.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Settings - Momamouse{% endblock %}
+
+{% block content %}
+
+<style>
+    /* Hide scrollbar for mobile tab navigation */
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .settings-tab[aria-selected="true"] { background-color: var(--color-mm-raised); color: var(--color-mm-ink); }
+    .dark .settings-tab[aria-selected="true"] { background-color: #1c3a2e; }
+    .settings-help ul, .settings-help ol { list-style: disc; margin: 0.5rem 0 0.5rem 1.25rem; }
+    .settings-help ol { list-style: decimal; }
+    .settings-help li + li { margin-top: 0.25rem; }
+    .settings-help a { text-decoration: underline; font-weight: 600; color: var(--color-mm-accent); }
+    .settings-help code { font-family: var(--font-mono); font-size: 0.85em; }
+</style>
+
+{#- Each group: icon path(s) for a 24px stroke icon, and a one-line description -#}
+{% set groups = {
+    "General": ("M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9", "Search defaults, animations and the friendly extras."),
+    "Automation": ("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4", "Spend bonus points on VIP and upload credit automatically."),
+    "Language & Display": ("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c2.5-2.5 3.5-5.5 3.5-9S14.5 5.5 12 3m0 18c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3M3.5 9h17M3.5 15h17", "Which languages show up in results and how dates read."),
+    "Session & Security": ("M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5V11Zm7 4v2", "How long logins last and how failed logins are handled."),
+    "MAM Configuration": ("M12 12v9M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0M12 12h0", "Your MAM session, the IP pinger and how often stats refresh."),
+    "Download Client": ("M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v3h16v-3", "Where Momamouse sends torrents you download."),
+    "Library Import": ("M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h9", "Hand finished books to your library app."),
+    "Notifications": ("M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Zm4 4h4", "Telegram alerts for downloads and problems.")
+} %}
+{#- Per-client notes for the Download Client tab: shown for the selected client only -#}
+{% set client_setup = {
+    "qBittorrent": ("Turn on <b>Create subfolder for torrents with multiple files</b> in Settings → Downloads → Saving Management.", None),
+    "Transmission": ("Transmission creates subfolders by default, so there's nothing to change.", None),
+    "Deluge": ("Turn on <b>Create torrent subfolder</b> in Preferences → Downloads.", None),
+    "rTorrent": ("Add this line to <code class=\"font-mono\">.rtorrent.rc</code>:", 'method.set_key = event.download.finished, move_complete, "d.directory.set=$cat=(d.custom1),/,(d.name)"'),
+} %}
+{% set client_labels = {
+    "qBittorrent": ["Categories are fully supported and created if needed.", "Tags are fully supported and applied after the torrent is added."],
+    "Transmission": ["Uses labels (Transmission 3.00 and later).", "The category and tags are combined into one list of labels."],
+    "Deluge": ["Uses the Label plugin, which must be turned on.", "Only one label per torrent, so only the category is applied."],
+    "rTorrent": ["Uses custom fields.", "The category is stored in custom1, tags (comma-separated) in custom2."],
+} %}
+{% set mono_keys = ['mam_id', 'client_path', 'save_path', 'import_path', 'import_manifest_suffix', 'push_url', 'client_host', 'telegram_chat_id'] %}
+
+<form id="update_settings" action="{{ url_for('settings.update_settings') }}" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="mx-auto max-w-[1600px]">
+    <div class="mb-4">
+        {{ ui.page_header("Settings", "Changes apply after you save.", "M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.5 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.5 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z") }}
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-4">
+
+        <!-- Sidebar: icon row on phones, labelled list on md+ -->
+        <div class="w-full md:w-64 flex-shrink-0 md:sticky md:top-0 md:self-start">
+            <div role="tablist" aria-label="Settings sections" aria-orientation="vertical" class="card flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-visible p-2 scrollbar-hide">
+                {% for group_name, meta in groups.items() %}
+                {% set group_slug = group_name|replace(' ', '-')|replace('&', 'and')|lower %}
+                <button
+                    type="button"
+                    id="tab-{{ group_slug }}"
+                    data-tabs-target="#panel-{{ group_slug }}"
+                    role="tab"
+                    aria-controls="panel-{{ group_slug }}"
+                    aria-selected="{% if loop.first %}true{% else %}false{% endif %}"
+                    title="{{ group_name }}"
+                    class="settings-tab flex flex-shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-mm-muted transition-colors hover:bg-mm-raised hover:text-mm-ink focus-visible:outline-2 focus-visible:outline-green-500 whitespace-nowrap"
+                >
+                    <svg class="h-5 w-5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ meta[0] }}"/></svg>
+                    <span class="sr-only md:not-sr-only">{{ group_name }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Content area (tab panels) -->
+        <div id="settings-tab-content" class="min-w-0 flex-1">
+            {% for group_name, meta in groups.items() %}
+            {% set group_slug = group_name|replace(' ', '-')|replace('&', 'and')|lower %}
+            <section
+                id="panel-{{ group_slug }}"
+                role="tabpanel"
+                aria-labelledby="tab-{{ group_slug }}"
+                class="{% if not loop.first %}hidden{% endif %} card overflow-hidden shadow-xl"
+            >
+                <header class="border-b border-mm-line px-5 py-5 md:px-7">
+                    <h2 class="card-title">{{ group_name }}</h2>
+                    <p class="help mt-1">{{ meta[1] }}</p>
+                </header>
+                <div class="px-5 md:px-7">
+
+            {% for key, value in current_settings.items() %}
+                {% set info = settings_info[key] %}
+                {% if info["group"] == group_name %}
+                {% if info["type"] == "toggle" %}
+                <div class="flex items-start justify-between gap-6 border-b border-mm-line py-5 last:border-b-0">
+                    <div class="min-w-0">
+                        <label class="field-label cursor-pointer" for="{{key}}">{{ info["label"] }}</label>
+                        <div class="settings-help help mt-1">{{ info["desc"] | safe }}</div>
+                    </div>
+                    <div class="flex-shrink-0 pt-0.5">{{ ui.switch(key, key, value) }}</div>
+                </div>
+                {% elif info["type"] == "multiselect" %}
+                <fieldset class="border-b border-mm-line py-5 last:border-b-0">
+                    <legend class="field-label float-left w-full">{{ info["label"] }}</legend>
+                    <div class="settings-help help clear-both pt-1">{{ info["desc"] | safe }}</div>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                    {% for option in info["options"] %}
+                        <label class="cursor-pointer">
+                            <input class="peer sr-only" type="checkbox" id="{{key}}_{{option}}" name="{{key}}_{{option}}" value="True"{% if option in value %} checked{% endif %}>
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-mm-line-strong bg-mm-inset px-3 py-1.5 text-sm font-semibold text-mm-muted transition-colors hover:border-mm-accent peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-checked:text-mm-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-400">{{ option }}</span>
+                        </label>
+                    {% endfor %}
+                    </div>
+                </fieldset>
+                {% elif key == "client_type" %}
+                <div class="border-b border-mm-line py-5 last:border-b-0">
+                    <label class="field-label" for="{{key}}">{{ info["label"] }}</label>
+                    <div class="settings-help help mt-1">{{ info["desc"] | safe }}</div>
+                    <select id="{{key}}" name="{{key}}" form="update_settings" data-client-select class="field mt-3 w-full py-0 md:w-56">
+                    {% for option in info["options"] %}
+                        <option value="{{option}}"{% if option == value %} selected{% endif %}>{{option}}</option>
+                    {% endfor %}
+                    </select>
+                    <div class="mt-4 max-w-[68ch]">
+                        {{ ui.banner('warn', 'Library Import needs a subfolder per torrent', 'For Library Import to work properly, set your download client to create subfolders.') }}
+                        {% for client, note in client_setup.items() %}{% set sentence, code = note %}
+                        <div class="client-note mt-3{% if client != (value or 'qBittorrent') %} hidden{% endif %}" data-client="{{ client }}">
+                            <p class="help text-mm-ink">{{ sentence | safe }}</p>
+                            {% if code %}
+                            <div class="code-block mt-2">
+                                <pre><code>{{ code }}</code></pre>
+                                <button type="button" class="code-copy" data-copy aria-label="Copy the line for .rtorrent.rc">Copy</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% elif info["type"] in ("int", "dropdown") %}
+                <div class="flex flex-col gap-3 border-b border-mm-line py-5 last:border-b-0 md:flex-row md:items-start md:justify-between md:gap-6">
+                    <div class="min-w-0">
+                        <label class="field-label" for="{{key}}">{{ info["label"] }}</label>
+                        <div class="settings-help help mt-1">{{ info["desc"] | safe }}</div>
+                    </div>
+                    {% if info["type"] == "int" %}
+                    <input type="number" id="{{key}}" name="{{key}}" min="0" value="{{ current_settings[key] }}" class="field w-full tabular-nums md:w-32 flex-shrink-0">
+                    {% else %}
+                    <select id="{{key}}" name="{{key}}" form="update_settings" class="field w-full md:w-56 flex-shrink-0 py-0">
+                    {% for option in info["options"] %}
+                        <option value="{{option}}"{% if option == value %} selected{% endif %}>{{option}}</option>
+                    {% endfor %}
+                    </select>
+                    {% endif %}
+                </div>
+                {% elif info["type"] in ("text", "secret") %}
+                <div class="border-b border-mm-line py-5 last:border-b-0">
+                    <div class="flex items-center gap-2">
+                        <label class="field-label" for="{{key}}">{{ info["label"] }}</label>
+                        {% if key == 'mam_id' %}
+                        <button type="button" data-tooltip-target="tooltip-mam-settings" data-tooltip-placement="bottom" aria-label="MAM session tips" class="text-mm-accent hover:text-mm-accent-hover">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-9-3a1 1 0 112 0 1 1 0 01-2 0zm2 3a1 1 0 10-2 0v4a1 1 0 102 0v-4z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div class="settings-help help mt-1">{{ info["desc"] | safe }}</div>
+                    {% if info["type"] == "secret" %}
+                    <div class="secret-field mt-3">
+                        <input type="password" autocomplete="off" spellcheck="false" autocapitalize="off" class="field pr-11" id="{{key}}" name="{{key}}" value="{{ current_settings[key] or '' }}" placeholder="{{ info["placeholder"] }}">
+                        <button type="button" class="secret-toggle" data-secret-toggle="{{key}}" aria-controls="{{key}}" aria-pressed="false" aria-label="Show password">
+                            <svg class="icon-show h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="icon-hide hidden h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                        </button>
+                    </div>
+                    {% else %}
+                    <input class="field mt-3{% if key in mono_keys %} font-mono text-sm{% endif %}" id="{{key}}" name="{{key}}" value="{{ current_settings[key] or '' }}" placeholder="{{ info["placeholder"] }}"{% if key in mono_keys %} spellcheck="false" autocapitalize="off"{% endif %}>
+                    {% endif %}
+                    {% if key == 'client_tags' %}
+                    {% for client, lines in client_labels.items() %}
+                    <div class="client-note client-card mt-3{% if client != (current_settings.get('client_type') or 'qBittorrent') %} hidden{% endif %}" data-client="{{ client }}">
+                        <p class="text-sm font-semibold text-mm-ink">How {{ client }} handles categories and tags</p>
+                        {% for line in lines %}<p class="mt-0.5 text-sm text-mm-muted">{{ line }}</p>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% if key == 'mam_id' %}
+                    <input type="hidden" name="mam_id_rendered" value="{{ current_settings[key] or '' }}">
+                    <div id="tooltip-mam-settings" role="tooltip" class="absolute z-50 inline-block w-80 text-sm text-mm-ink transition-opacity duration-300 bg-mm-card border border-mm-line rounded-lg shadow-lg opacity-0 invisible">
+                        <div class="px-3 py-2">
+                            <div class="font-semibold mb-1">MAM Dynamic Seedbox Tips</div>
+                            <ul class="list-disc ml-5 space-y-1">
+                                <li>Use an <b>ASN-locked</b> session if your IP changes (VPN/Gluetun).</li>
+                                <li>Enable <b>dynamic seedbox</b> on the session in MAM → Security.</li>
+                                <li>Rate limit is 1/hr; this app schedules every ~65m.</li>
+                                <li>MAM sends a new cookie value with its responses; Momamouse saves it automatically, so this field changes over time.</li>
+                                <li>Use this session only for Momamouse, not Prowlarr etc.</li>
+                            </ul>
+                            <a class="inline-block mt-2 font-semibold text-mm-accent underline" href="{{ url_for('tutorial') }}">Learn more</a>
+                        </div>
+                        <div class="tooltip-arrow" data-popper-arrow></div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                    <p class="help py-5">Nothing configured for {{key}}. Value = {{value}}</p>
+                {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            {% if group_name == "Automation" %}
+            <p class="help border-t border-mm-line py-5">
+              Purchases, their history and manual "Buy now" buttons are on the
+              <a class="font-semibold underline text-mm-accent" href="{{ url_for('bonus.render_bonus_store') }}">Bonus Store</a> page.
+              Freeleech wedges can no longer be bought through MAM's API, so they aren't automated.
+            </p>
+            {% endif %}
+
+            <!-- Transfer Monitor Status Panel (Library Import only) -->
+            {% if group_name == "Library Import" %}
+            <div id="import-monitor-status-panel" class="my-5 rounded-xl border border-mm-line bg-mm-inset p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-base font-semibold">Transfer monitor</h3>
+                    <div class="flex items-center gap-3">
+                        <span data-test-result class="text-sm" role="status" aria-live="polite"></span>
+                        <button type="button" data-test-url="{{ url_for('settings.test_http_push') }}" class="btn btn-secondary">Send test event</button>
+                    </div>
+                </div>
+                <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {% for stat_id, stat_label in [('status', 'Status'), ('pid', 'PID'), ('uptime', 'Uptime'), ('pending', 'Pending'), ('failed', 'Failed')] %}
+                    <div class="rounded-lg bg-mm-raised px-3 py-2.5">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-mm-muted">{{ stat_label }}</dt>
+                        <dd id="monitor-{{ stat_id }}" class="mt-1 text-base font-semibold tabular-nums">{% if stat_id == 'status' %}<span class="badge badge-neutral">Loading…</span>{% else %}–{% endif %}</dd>
+                    </div>
+                    {% endfor %}
+                </dl>
+
+                <div id="monitor-failures" class="mt-4 hidden">
+                    <h4 class="text-sm font-semibold text-red-700 dark:text-red-300 mb-2">Recent failures</h4>
+                    <ul id="monitor-failures-list" class="text-xs space-y-1 text-mm-muted">
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if group_name == "Notifications" %}
+            <div class="flex flex-wrap justify-end items-center gap-3 border-t border-mm-line py-5">
+                <span data-test-result class="text-sm" role="status" aria-live="polite"></span>
+                <button type="button" data-test-url="{{ url_for('settings.test_telegram') }}" class="btn btn-secondary">Send test message</button>
+            </div>
+            {% endif %}
+
+            <!-- Validation Banner (Download Client only) -->
+            {% if group_name == "Download Client" %}
+            <div class="border-t border-mm-line py-5">
+            <div id="client-test-banner-{{ group_slug }}" class="hidden banner mb-4" role="status" aria-live="polite">
+              <svg class="test-icon mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"></svg>
+              <div class="min-w-0 flex-1">
+                <p class="test-title banner-title"></p>
+                <p class="test-message mt-0.5"></p>
+                <p class="test-details mt-1 text-xs opacity-80"></p>
+              </div>
+              <button type="button"
+                onclick="document.getElementById('client-test-banner-{{ group_slug }}').classList.add('hidden')"
+                class="-mr-1 rounded-md px-1.5 text-lg leading-none opacity-70 hover:opacity-100"
+                aria-label="Dismiss">&times;</button>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" onclick="testClientConnection('{{ group_slug }}')" class="btn btn-secondary">
+                  <svg id="test-spinner-{{ group_slug }}" class="hidden animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Test connection</span>
+                </button>
+                <button type="submit" name="override_validation" value="true"
+                  onclick="return confirm('Are you sure you want to save without validation? This may result in download failures.')"
+                  class="hidden save-anyway-btn btn btn-danger">Save anyway</button>
+            </div>
+            </div>
+            {% endif %}
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Sticky save bar -->
+    <div class="sticky bottom-0 z-20 mt-6 pb-1">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-mm-line bg-mm-card/95 px-4 py-3 shadow-2xl backdrop-blur">
+        <p id="unsaved-count" class="text-sm text-mm-muted" aria-live="polite">No unsaved changes</p>
+        <div class="flex gap-2">
+            <button type="submit" formaction="{{ url_for('settings.apply_default_settings') }}" formnovalidate onclick="return confirm('Reset all settings to their defaults? Your MAM ID and download client connection details will be kept.');" class="btn btn-ghost">Restore defaults</button>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+      </div>
+    </div>
+</div>
+</form>
+
+<script>
+  // Test buttons (Send Test Event / Send Test Message) post the form's current values with fetch()
+  // and show the answer next to the button, so nothing typed is lost to a page reload.
+  document.querySelectorAll('[data-test-url]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const result = button.parentElement.querySelector('[data-test-result]');
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      result.textContent = '';
+      result.className = 'text-sm';
+      try {
+        const response = await fetch(button.dataset.testUrl, {
+          method: 'POST',
+          body: new FormData(document.getElementById('update_settings')),
+          headers: { 'Accept': 'application/json' },
+        });
+        const data = await response.json().catch(() => ({ ok: false, message: `Test failed (HTTP ${response.status})` }));
+        result.textContent = data.message;
+        result.classList.add(data.ok ? 'text-mm-accent' : 'text-[#8a1c1c]', data.ok ? 'dark:text-green-300' : 'dark:text-red-300');
+      } catch (error) {
+        result.textContent = `Test failed: ${error.message}`;
+        result.classList.add('text-red-700', 'dark:text-red-300');
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    });
+  });
+</script>
+
+<script>
+// Reveal / hide secret fields. Only the input type changes, so the posted value is the same.
+document.querySelectorAll('[data-secret-toggle]').forEach((button) => {
+  const input = document.getElementById(button.dataset.secretToggle);
+  button.addEventListener('click', () => {
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(reveal));
+    button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    button.querySelector('.icon-show').classList.toggle('hidden', reveal);
+    button.querySelector('.icon-hide').classList.toggle('hidden', !reveal);
+  });
+});
+
+// Download Client: show the notes for the selected client only
+const clientSelect = document.querySelector('[data-client-select]');
+if (clientSelect) {
+  const showClientNotes = () => document.querySelectorAll('.client-note').forEach((note) => {
+    note.classList.toggle('hidden', note.dataset.client !== clientSelect.value);
+  });
+  clientSelect.addEventListener('change', showClientNotes);
+  showClientNotes();
+}
+
+// Copy buttons on code blocks (clipboard API needs https; fall back to selecting the text)
+document.querySelectorAll('[data-copy]').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const code = button.parentElement.querySelector('code');
+    let copied = false;
+    try { await navigator.clipboard.writeText(code.textContent); copied = true; } catch (e) {
+      const range = document.createRange(); range.selectNodeContents(code);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      try { copied = document.execCommand('copy'); } catch (e2) { copied = false; }
+    }
+    button.textContent = copied ? 'Copied' : 'Press Ctrl+C';
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  });
+});
+
+async function testClientConnection(groupSlug) {
+  const banner = document.getElementById(`client-test-banner-${groupSlug}`);
+  const spinner = document.getElementById(`test-spinner-${groupSlug}`);
+  const form = document.getElementById('update_settings');
+  
+  // Show loading spinner
+  spinner.classList.remove('hidden');
+  
+  // Collect form data
+  const formData = new FormData(form);
+  const config = {};
+  
+  // Extract download client settings
+  const clientFields = [
+    'downloads_enabled', 'client_type', 'client_host', 'client_port',
+    'client_username', 'client_password', 'client_path', 'client_category',
+    'client_tags', 'save_path', 'client_connection_timeout'
+  ];
+  
+  clientFields.forEach(field => {
+    const value = formData.get(field);
+    if (value !== null) {
+      config[field] = value;
+    }
+  });
+  
+  // Convert downloads_enabled checkbox
+  config.downloads_enabled = formData.get('downloads_enabled') ? 'True' : 'False';
+  
+  try {
+    const response = await fetch('/api/download-client/test', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(config)
+    });
+    
+    const result = await response.json();
+    
+    // Hide spinner
+    spinner.classList.add('hidden');
+    
+    // Show banner with result
+    banner.classList.remove('hidden');
+    
+    const icon = banner.querySelector('.test-icon');
+    const title = banner.querySelector('.test-title');
+    const message = banner.querySelector('.test-message');
+    const details = banner.querySelector('.test-details');
+    
+    const ok = !!result.success;
+    banner.className = 'banner mb-4 ' + (ok ? 'banner-success' : 'banner-danger');
+    icon.innerHTML = ok
+      ? '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>'
+      : '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>';
+    title.textContent = ok ? 'Connection successful' : 'Connection failed';
+    message.textContent = result.message;
+    details.textContent = result.details || '';
+    
+  } catch (error) {
+    spinner.classList.add('hidden');
+    banner.classList.remove('hidden');
+    
+    const title = banner.querySelector('.test-title');
+    const message = banner.querySelector('.test-message');
+    const details = banner.querySelector('.test-details');
+    
+    banner.className = 'banner banner-danger mb-4';
+    title.textContent = 'Test failed';
+    message.textContent = 'Network error: ' + error.message;
+    details.textContent = 'Check that Momamouse is running and the API is accessible.';
+  }
+}
+
+// Show "Save Anyway" button if there's a validation error flash message
+document.addEventListener('DOMContentLoaded', function() {
+  const flashMessages = document.querySelectorAll('#notification-container [role="alert"]');
+  let hasValidationError = false;
+  
+  flashMessages.forEach(msg => {
+    const text = msg.textContent || '';
+    if (text.includes('Download client validation failed') || text.includes('Could not validate download client')) {
+      hasValidationError = true;
+    }
+  });
+  
+  if (hasValidationError) {
+    const saveAnywayBtn = document.querySelector('.save-anyway-btn');
+    if (saveAnywayBtn) {
+      saveAnywayBtn.classList.remove('hidden');
+    }
+  }
+  
+  // === Tab Management with Unsaved Changes Detection ===
+  const form = document.getElementById('update_settings');
+  const tabs = document.querySelectorAll('.settings-tab');
+  const panels = document.querySelectorAll('[role="tabpanel"]');
+  let formDirty = false;
+
+  // Count changed controls against the values the page loaded with
+  const unsavedEl = document.getElementById('unsaved-count');
+  const controlState = (el) => (el.type === 'checkbox' || el.type === 'radio') ? String(el.checked) : el.value;
+  const tracked = Array.from(form.elements).filter(el => el.name && el.type !== 'hidden' && el.type !== 'submit' && el.type !== 'button');
+  const initial = new Map(tracked.map(el => [el, controlState(el)]));
+
+  function refreshDirty() {
+    const changed = tracked.filter(el => controlState(el) !== initial.get(el)).length;
+    formDirty = changed > 0;
+    if (unsavedEl) {
+      unsavedEl.textContent = changed === 0 ? 'No unsaved changes' : (changed === 1 ? '1 unsaved change' : `${changed} unsaved changes`);
+      unsavedEl.classList.toggle('font-semibold', changed > 0);
+      unsavedEl.classList.toggle('text-mm-ink', changed > 0);
+    }
+  }
+
+  form.addEventListener('input', refreshDirty);
+  form.addEventListener('change', refreshDirty);
+
+  // Saving (or restoring defaults) is a deliberate leave
+  form.addEventListener('submit', function() {
+    formDirty = false;
+  });
+
+  window.addEventListener('beforeunload', function(e) {
+    if (formDirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  
+  // Manual tab switching logic
+  function switchTab(clickedTab) {
+    const targetPanelId = clickedTab.getAttribute('data-tabs-target');
+    const targetPanel = document.querySelector(targetPanelId);
+    
+    if (!targetPanel) return;
+    
+    // Update tab states
+    tabs.forEach(tab => {
+      tab.setAttribute('aria-selected', tab === clickedTab ? 'true' : 'false');
+    });
+    
+    // Update panel visibility
+    panels.forEach(panel => {
+      if (panel === targetPanel) {
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+    });
+    
+    // Save active tab to localStorage
+    localStorage.setItem('activeSettingsTab', targetPanelId);
+  }
+  
+  // Intercept tab clicks to check for unsaved changes
+  tabs.forEach(tab => {
+    tab.addEventListener('click', function(e) {
+      const currentActiveTab = document.querySelector('[role="tab"][aria-selected="true"]');
+      
+      // If switching tabs and form is dirty, confirm
+      if (formDirty && currentActiveTab !== tab) {
+        const confirmSwitch = confirm('You have unsaved changes. Are you sure you want to switch tabs? Your changes will be lost.');
+        if (!confirmSwitch) {
+          e.preventDefault();
+          return;
+        } else {
+          // User confirmed, reset dirty flag
+          formDirty = false;
+        }
+      }
+      
+      // Switch the tab
+      switchTab(tab);
+    });
+  });
+  
+  // Restore active tab from localStorage on page load
+  const savedTabPanel = localStorage.getItem('activeSettingsTab');
+  if (savedTabPanel) {
+    const savedTab = document.querySelector(`[data-tabs-target="${savedTabPanel}"]`);
+    if (savedTab) {
+      // Use setTimeout to ensure DOM is fully ready
+      setTimeout(() => switchTab(savedTab), 50);
+    }
+  }
+  
+  // === Transfer Monitor Status Auto-Refresh ===
+  async function updateImportMonitorStatus() {
+    try {
+      const response = await fetch('/api/import/monitor/status');
+      const data = await response.json();
+      
+      if (data.success) {
+        const status = data.data;
+        
+        // Update status indicator
+        const statusEl = document.getElementById('monitor-status');
+        statusEl.innerHTML = status.running
+          ? '<span class="badge badge-ok">Running</span>'
+          : '<span class="badge badge-neutral">Stopped</span>';
+        
+        // Update PID
+        document.getElementById('monitor-pid').textContent = status.pid || '–';
+        
+        // Update uptime
+        if (status.uptime_seconds) {
+          const hours = Math.floor(status.uptime_seconds / 3600);
+          const minutes = Math.floor((status.uptime_seconds % 3600) / 60);
+          const seconds = status.uptime_seconds % 60;
+          if (hours > 0) {
+            document.getElementById('monitor-uptime').textContent = `${hours}h ${minutes}m`;
+          } else if (minutes > 0) {
+            document.getElementById('monitor-uptime').textContent = `${minutes}m ${seconds}s`;
+          } else {
+            document.getElementById('monitor-uptime').textContent = `${seconds}s`;
+          }
+        } else {
+          document.getElementById('monitor-uptime').textContent = '–';
+        }
+        
+        // Update counts
+        document.getElementById('monitor-pending').textContent = status.pending_count || '0';
+        document.getElementById('monitor-failed').textContent = status.failed_count || '0';
+        
+        // Show/hide failures section
+        const failuresDiv = document.getElementById('monitor-failures');
+        const failuresList = document.getElementById('monitor-failures-list');
+        
+        if (status.recent_failures && status.recent_failures.length > 0) {
+          failuresDiv.classList.remove('hidden');
+          const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+          failuresList.innerHTML = status.recent_failures.map(f =>
+            `<li><span class="font-semibold text-mm-ink">${esc(f.title)}</span>: ${esc(f.error || 'Unknown error')} (${esc(f.retry_count)} retries)</li>`
+          ).join('');
+        } else {
+          failuresDiv.classList.add('hidden');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch transfer monitor status:', error);
+    }
+  }
+  
+  // Update status immediately and then every 10 seconds
+  if (document.getElementById('import-monitor-status-panel')) {
+    updateImportMonitorStatus();
+    setInterval(updateImportMonitorStatus, 10000);
+  }
+});
+</script>
+
+{% endblock %}

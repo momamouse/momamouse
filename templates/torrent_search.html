@@ -1,0 +1,580 @@
+{% extends "layout.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}Torrent Search - Momamouse{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4">
+  <!---------------------------------------------->
+  <!------------- SEARCH BAR SECTION ------------->
+  <!---------------------------------------------->
+  <div class="card w-full p-6 shadow-xl">
+    <h1 class="card-title mb-4">Advanced search</h1>
+    <form id="search-form" action="{{ url_for('mam_api.get_mam_search_results') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <!-- Basic Search Row -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+        <!-- Search Input Section -->
+        <div class="flex w-full md:w-auto md:flex-1">
+          <input 
+            id="search_query" 
+            name="search_query" 
+            type="text" 
+            placeholder="Search MyAnonamouse..." 
+            aria-label="Search MaM"
+            value="{{ search_query if search_query else '' }}"
+            class="field rounded-r-none flex-1"
+          >
+          <button 
+            id="submit_button" 
+            type="submit"
+            class="btn btn-primary h-11 rounded-l-none"
+          >
+            Search
+          </button>
+        </div>
+        
+        <!-- Category Toggles -->
+        <fieldset class="flex flex-wrap items-center gap-2">
+          <legend class="sr-only">Formats</legend>
+          <label class="cursor-pointer">
+            <input type="checkbox" id="ebook_toggle" name="ebook_toggle" value="True" class="peer sr-only" {% if search_bar_formats and "Ebooks" in search_bar_formats %}checked{% endif %}>
+            <span class="inline-flex h-9 items-center rounded-full border border-mm-line-strong bg-mm-inset px-3.5 text-sm font-semibold text-mm-muted transition-colors hover:border-mm-accent peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-checked:text-mm-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-400">eBook</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="checkbox" id="audiobook_toggle" name="audiobook_toggle" value="True" class="peer sr-only" {% if search_bar_formats and "Audiobooks" in search_bar_formats %}checked{% endif %}>
+            <span class="inline-flex h-9 items-center rounded-full border border-mm-line-strong bg-mm-inset px-3.5 text-sm font-semibold text-mm-muted transition-colors hover:border-mm-accent peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-checked:text-mm-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-400">Audiobook</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="checkbox" id="musicology_toggle" name="musicology_toggle" value="True" class="peer sr-only" {% if search_bar_formats and "Musicology" in search_bar_formats %}checked{% endif %}>
+            <span class="inline-flex h-9 items-center rounded-full border border-mm-line-strong bg-mm-inset px-3.5 text-sm font-semibold text-mm-muted transition-colors hover:border-mm-accent peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-checked:text-mm-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-400">Musicology</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="checkbox" id="radio_toggle" name="radio_toggle" value="True" class="peer sr-only" {% if search_bar_formats and "Radio" in search_bar_formats %}checked{% endif %}>
+            <span class="inline-flex h-9 items-center rounded-full border border-mm-line-strong bg-mm-inset px-3.5 text-sm font-semibold text-mm-muted transition-colors hover:border-mm-accent peer-checked:border-mm-accent peer-checked:bg-mm-accent peer-checked:text-mm-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green-400">Radio</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <!-- Advanced Filters Toggle Button -->
+      <div class="mb-4">
+        <button 
+          id="advanced-filters-toggle" 
+          type="button"
+          aria-expanded="false" aria-controls="advanced-filters" class="btn btn-ghost -ml-2"
+        >
+          <svg id="advanced-filters-chevron" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+          <span>Advanced Filters</span>
+        </button>
+      </div>
+
+      <!-- Advanced Filters Section (Collapsible) -->
+      <div id="advanced-filters" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 rounded-xl border border-mm-line bg-mm-raised p-5">
+          
+          <!-- Sort By -->
+          <div>
+            <label for="sort_type" class="field-label mb-2">
+              Sort By
+            </label>
+            <select 
+              id="sort_type" 
+              name="sort_type"
+              class="field py-0"
+            >
+              <option value="default" {% if sort_type == 'default' %}selected{% endif %}>Relevance (Default)</option>
+              <option value="dateDesc" {% if sort_type == 'dateDesc' %}selected{% endif %}>Newest First</option>
+              <option value="dateAsc" {% if sort_type == 'dateAsc' %}selected{% endif %}>Oldest First</option>
+              <option value="seedersDesc" {% if sort_type == 'seedersDesc' %}selected{% endif %}>Most Seeders</option>
+              <option value="seedersAsc" {% if sort_type == 'seedersAsc' %}selected{% endif %}>Least Seeders</option>
+              <option value="sizeDesc" {% if sort_type == 'sizeDesc' %}selected{% endif %}>Largest First</option>
+              <option value="sizeAsc" {% if sort_type == 'sizeAsc' %}selected{% endif %}>Smallest First</option>
+              <option value="titleAsc" {% if sort_type == 'titleAsc' %}selected{% endif %}>Title (A-Z)</option>
+              <option value="titleDesc" {% if sort_type == 'titleDesc' %}selected{% endif %}>Title (Z-A)</option>
+            </select>
+          </div>
+
+          <!-- Search Scope -->
+          <div>
+            <label class="field-label mb-2">
+              Search In
+            </label>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_scope_both" 
+                  name="search_scope" 
+                  value="both"
+                  {% if not search_scope or search_scope == 'both' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_scope_both" class="ml-2 text-sm text-mm-ink">
+                  Titles & Authors
+                </label>
+              </div>
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_scope_title" 
+                  name="search_scope" 
+                  value="title"
+                  {% if search_scope == 'title' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_scope_title" class="ml-2 text-sm text-mm-ink">
+                  Titles Only
+                </label>
+              </div>
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_scope_author" 
+                  name="search_scope" 
+                  value="author"
+                  {% if search_scope == 'author' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_scope_author" class="ml-2 text-sm text-mm-ink">
+                  Authors Only
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div>
+            <label class="field-label mb-2">
+              Filters
+            </label>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_filter_all" 
+                  name="search_filter" 
+                  value="all"
+                  {% if not search_filter or search_filter == 'all' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_filter_all" class="ml-2 text-sm text-mm-ink">
+                  All Torrents
+                </label>
+              </div>
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_filter_fl" 
+                  name="search_filter" 
+                  value="fl"
+                  {% if search_filter == 'fl' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_filter_fl" class="ml-2 text-sm text-mm-ink">
+                  Free Leech Only
+                </label>
+              </div>
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_filter_vip" 
+                  name="search_filter" 
+                  value="VIP"
+                  {% if search_filter == 'VIP' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_filter_vip" class="ml-2 text-sm text-mm-ink">
+                  VIP Only
+                </label>
+              </div>
+              <div class="flex items-center">
+                <input 
+                  type="radio" 
+                  id="search_filter_active" 
+                  name="search_filter" 
+                  value="active"
+                  {% if search_filter == 'active' %}checked{% endif %}
+                  class="h-4 w-4 border-mm-line-strong bg-mm-inset text-mm-accent focus:ring-2 focus:ring-green-500 focus:ring-offset-0"
+                >
+                <label for="search_filter_active" class="ml-2 text-sm text-mm-ink">
+                  Active Only
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Hidden field for fetch_all parameter -->
+      <input type="hidden" id="fetch_all" name="fetch_all" value="false">
+    </form>
+  </div>
+  <!---------------------------------------------->
+  <!--------------- TABLE SECTION ---------------->
+  <!---------------------------------------------->
+  {% if results %}
+    <!-- Download Client Error Banner -->
+    {% call ui.banner('danger', 'Download client error', attrs={'id': 'download-error-banner', 'class': 'hidden mb-4', 'role': 'alert'}, dismiss_id='download-error-close') %}
+      <p id="download-error-message" class="mt-0.5"></p>
+    {% endcall %}
+    <script>
+      document.getElementById('download-error-close')?.addEventListener('click', () => document.getElementById('download-error-banner').classList.add('hidden'));
+    </script>
+
+    {% if results == "ERROR" %}
+      <div class="card w-full p-6 shadow-xl">
+        <div class="text-center">
+          <h2 class="card-title mb-2 text-red-700 dark:text-red-300">The last search failed</h2>
+          <p class="help mx-auto">Check the log for details.</p>
+        </div>
+      </div>
+    {% elif results == "NO RESULTS FOUND" %}
+      <div class="card w-full p-6 shadow-xl">
+        <h2 class="card-title mb-2 text-center">No results found</h2>
+        <p class="help mx-auto text-center">
+          Check your spelling and if you're still finding nothing, try altering your search query to make it less specific or try searching the author's name instead of a title for example.
+        </p>
+      </div>
+    {% else %}
+    <!-- MAM Login Notice Banner -->
+    <div id="mam-login-notice" class="banner banner-info mb-4">
+      <svg class="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+      <p class="flex-1"><span class="font-semibold">Cover images:</span> click any placeholder to view the full cover on MyAnonamouse (requires MAM login).</p>
+      <button type="button" aria-label="Dismiss" onclick="document.getElementById('mam-login-notice').style.display='none'; localStorage.setItem('momamouse_hide_mam_notice', 'true');" class="-mr-1 rounded-md px-1.5 text-lg leading-none opacity-70 hover:opacity-100">&times;</button>
+    </div>
+
+    <div class="card w-full p-6 shadow-xl">
+      <!-- Results Header with Count -->
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+        <h2 class="card-title">Search results</h2>
+        {% if results.pagination %}
+        <div class="text-sm text-mm-muted tabular-nums">
+          Showing <span class="font-semibold text-mm-ink">{{ results.pagination.showing }}</span>
+          of <span class="font-semibold text-mm-ink">{{ results.pagination.total_results }}</span> results
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Loading Spinner (hidden by default) -->
+      <div id="loading-spinner" class="hidden flex justify-center items-center py-12">
+        <div role="status">
+          <svg aria-hidden="true" class="w-12 h-12 text-mm-line animate-spin fill-green-500" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
+            <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill"/>
+          </svg>
+          <span class="sr-only">Loading...</span>
+        </div>
+      </div>
+
+      <div id="results-container" class="min-w-0">
+        <table id="search-table" class="w-full text-sm text-left rtl:text-right text-mm-ink">
+        <thead class="border-b border-mm-line-strong text-xs font-semibold uppercase tracking-wide text-mm-muted">
+            <tr>
+              <th scope="col" class="px-3 py-3" data-sortable="false"><span class="sr-only">Cover</span></th>
+              <th scope="col" class="px-3 py-3">Title</th>
+              <th scope="col" class="px-3 py-3">Size</th>
+              <th scope="col" class="px-3 py-3">Seeds</th>
+              <th scope="col" class="px-3 py-3">DLs</th>
+              <th scope="col" class="px-3 py-3" data-sortable="false"><span class="sr-only">Download</span></th>
+              <th scope="col" class="px-3 py-3" data-sortable="false">Description</th>
+            </tr>
+        </thead>
+        <tbody>
+          {% for torrent in results["data"] %}
+            <tr class="border-b border-mm-line align-top hover:bg-mm-raised">
+                <td class="px-3 py-3">
+                  <a href="{{ torrent['thumbnail'] }}" target="_blank" rel="noopener noreferrer" title="Click to view full cover on MyAnonamouse" class="block w-14 hover:opacity-75 transition-opacity">
+                    <img class="rounded shadow-sm" src="{{ url_for('static', filename='assets/placeholder_cover.png') }}" width="56" height="80" alt="Book cover - click to view on MAM">
+                  </a>
+                </td>
+                <td class="px-3 py-3 min-w-[16rem]">
+                  <p class="font-semibold leading-snug">{{ torrent['title'] }}</p>
+                  {% if torrent['authors'] %}<p class="mt-0.5 text-mm-muted">{{ torrent['authors'] | join(', ') }}</p>{% endif %}
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    {% if torrent['free'] == 1 %}<span class="badge badge-ok">Freeleech</span>{% endif %}
+                    {% if torrent['vip'] == 1 %}<span class="badge badge-warn">VIP</span>{% endif %}
+                    {% if torrent['filetype'] %}<span class="badge badge-neutral uppercase">{{ torrent['filetype'] }}</span>{% endif %}
+                    {% if torrent['lang_code'] %}<span class="badge badge-neutral uppercase">{{ torrent['lang_code'] }}</span>{% endif %}
+                  </div>
+                </td>
+                <td class="px-3 py-3 whitespace-nowrap tabular-nums">{{ torrent['size'] }}</td>
+                <td class="px-3 py-3 tabular-nums">{{ torrent['seeders'] }}</td>
+                <td class="px-3 py-3 tabular-nums">{{ torrent['times_completed'] }}</td>
+                <td class="px-3 py-3">
+                  {% if mam_stats['classname'] != 'VIP' and torrent['vip'] == 1 %}
+                    <button type="button" disabled title="VIP-only torrent" class="btn btn-secondary min-w-[7rem]">
+                      <svg class="h-4 w-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5V11Z"/></svg>
+                      VIP only
+                    </button>
+                  {% else %}
+                    {% if downloads_enabled %}
+                      <button
+                        type="button"
+                        data-dl-hash="{{ torrent['dl'] | safe }}"
+                        data-title="{{ torrent['title'] | safe }}"
+                        data-author="{{ torrent['authors'] | join(', ') | safe }}"
+                        data-format="{{ torrent['filetype'] }}"
+                        data-size="{{ torrent['size'] }}"
+                        data-mam-id="{{ torrent['id'] }}"
+                        class="download-btn btn btn-primary min-w-[7rem]"
+                      >
+                        <span class="button-text">Download</span>
+                        <svg class="button-spinner hidden animate-spin h-4 w-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <svg class="button-success hidden h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <svg class="button-error hidden h-5 w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                      </button>
+                    {% else %}
+                      <a href="https://www.myanonamouse.net/tor/download.php/{{ torrent['dl'] | safe }}" class="btn btn-primary min-w-[7rem]">Download</a>
+                    {% endif %}
+                  {% endif %}
+                </td>
+                <td class="px-3 py-3 min-w-[10rem]">
+                  {% if torrent['description'] %}
+                  <details class="group text-xs text-mm-muted">
+                    <summary class="cursor-pointer select-none font-semibold text-mm-ink hover:text-mm-accent">Description</summary>
+                    <div class="mt-2 max-h-60 max-w-md overflow-y-auto">
+                      {{ torrent['description'] | mam_links | safe }}
+                    </div>
+                  </details>
+                  {% else %}<span class="text-mm-muted">–</span>{% endif %}
+                </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      {% if results.pagination and results.pagination.has_more %}
+      <div class="mt-6 flex flex-col sm:flex-row justify-center items-center gap-4">
+        <form id="load-more-form" action="{{ url_for('mam_api.render_mam_search_results', search_query=search_query) }}" method="get" class="inline">
+          <input type="hidden" name="page" value="{{ results.pagination.current_page + 1 }}">
+          <input type="hidden" name="sort_type" value="{{ sort_type }}">
+          <input type="hidden" name="search_scope" value="{{ search_scope }}">
+          <input type="hidden" name="search_filter" value="{{ search_filter }}">
+          <input type="hidden" name="fetch_all" value="false">
+          {% for format in results.mainCats %}
+          <input type="hidden" name="formats" value="{{ format }}">
+          {% endfor %}
+          <button 
+            type="submit"
+            class="btn btn-primary"
+          >
+            Load Next 100 Results
+          </button>
+        </form>
+
+        <form id="load-all-form" action="{{ url_for('mam_api.render_mam_search_results', search_query=search_query) }}" method="get" class="inline">
+          <input type="hidden" name="page" value="1">
+          <input type="hidden" name="sort_type" value="{{ sort_type }}">
+          <input type="hidden" name="search_scope" value="{{ search_scope }}">
+          <input type="hidden" name="search_filter" value="{{ search_filter }}">
+          <input type="hidden" name="fetch_all" value="true">
+          {% for format in results.mainCats %}
+          <input type="hidden" name="formats" value="{{ format }}">
+          {% endfor %}
+          <button 
+            type="submit"
+            onclick="document.getElementById('loading-spinner').classList.remove('hidden'); document.getElementById('results-container').classList.add('opacity-50');"
+            class="btn btn-secondary"
+          >
+            Load All ({{ results.pagination.total_results - results.pagination.showing }} more)
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="card w-full p-6 shadow-xl">
+      <div class="text-center px-4 py-8">
+        <h2 class="card-title mb-2">Search the whole MyAnonamouse library</h2>
+        <p class="help mx-auto">
+          From here or using the Search Box in the Menu Bar above, you can browse the entirety of MyAnonamouse's vast Ebook &amp; Audiobook library at your leisure!
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
+{% include "_momamouse_says.html" %}
+
+<script>
+  // Event delegation for download buttons (99% fewer event listeners)
+  document.addEventListener('DOMContentLoaded', () => {
+    const searchTable = document.getElementById('search-table');
+    if (searchTable) {
+      searchTable.addEventListener('click', (e) => {
+        const downloadBtn = e.target.closest('.download-btn');
+        if (downloadBtn && !downloadBtn.disabled) {
+          const dlHash = downloadBtn.dataset.dlHash;
+          if (dlHash) {
+            handleDownload(dlHash, downloadBtn);
+          }
+        }
+      });
+    }
+  });
+  
+  // Result states layered over .btn-primary (utilities win over the component layer)
+  const DL_OK = ['bg-mm-accent', 'text-mm-accent-ink', 'disabled:opacity-100'];
+  const DL_ERR = ['bg-red-600', 'text-white', 'disabled:opacity-100'];
+
+  // Download handler function
+  async function handleDownload(dlHash, buttonElement) {
+    // Cache DOM queries
+    const errorBanner = document.getElementById('download-error-banner');
+    const errorMessage = document.getElementById('download-error-message');
+    
+    // Get button elements
+    const buttonText = buttonElement.querySelector('.button-text');
+    const spinner = buttonElement.querySelector('.button-spinner');
+    const successIcon = buttonElement.querySelector('.button-success');
+    const errorIcon = buttonElement.querySelector('.button-error');
+    
+    // Extract metadata from button data attributes
+    const title = buttonElement.dataset.title;
+    const author = buttonElement.dataset.author;
+    const format = buttonElement.dataset.format;
+    const sizeStr = buttonElement.dataset.size;
+    const mamId = buttonElement.dataset.mamId;
+    
+    // Parse size string to bytes (e.g., "330.5 KiB" or "1.23 MB" -> bytes)
+    const parseSize = (sizeStr) => {
+      if (!sizeStr) return 0;
+      // MAM uses "KiB", "MiB", "GiB" (binary) or "KB", "MB", "GB" (decimal)
+      const match = sizeStr.match(/([0-9.]+)\s*([KMGT]i?B)/i);
+      if (!match) {
+        console.warn('Failed to parse size:', sizeStr);
+        return 0;
+      }
+      const value = parseFloat(match[1]);
+      const unit = match[2].toUpperCase();
+      
+      // Binary units (KiB, MiB, GiB, TiB) use 1024 multiplier
+      // Decimal units (KB, MB, GB, TB) use 1000 multiplier
+      const isBinary = unit.includes('I');
+      const base = isBinary ? 1024 : 1000;
+      
+      const multipliers = {
+        'B': 1,
+        'KB': base, 'KIB': 1024,
+        'MB': base * base, 'MIB': 1024 * 1024,
+        'GB': base * base * base, 'GIB': 1024 * 1024 * 1024,
+        'TB': base * base * base * base, 'TIB': 1024 * 1024 * 1024 * 1024
+      };
+      
+      return Math.round(value * (multipliers[unit] || 1));
+    };
+    
+    const sizeBytes = parseSize(sizeStr);
+    
+    // Disable button and show spinner
+    buttonElement.disabled = true;
+    buttonText.classList.add('hidden');
+    spinner.classList.remove('hidden');
+    
+    try {
+      const response = await fetch('/api/torrents/add', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          dl: dlHash,
+          title: title,
+          author: author,
+          format: format,
+          size_bytes: sizeBytes,
+          mam_torrent_id: mamId
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.status === 'success') {
+        // Hide spinner, show success checkmark
+        spinner.classList.add('hidden');
+        successIcon.classList.remove('hidden');
+        buttonElement.classList.add(...DL_OK);
+        
+        // Revert to original state after 3 seconds
+        setTimeout(() => {
+          successIcon.classList.add('hidden');
+          buttonText.classList.remove('hidden');
+          buttonElement.classList.remove(...DL_OK);
+          buttonElement.disabled = false;
+        }, 3000);
+      } else {
+        // Hide spinner, show error X
+        spinner.classList.add('hidden');
+        errorIcon.classList.remove('hidden');
+        buttonElement.classList.add(...DL_ERR);
+        
+        // Show error banner with details
+        errorBanner.classList.remove('hidden');
+        errorMessage.textContent = `Failed to add torrent: ${data.message}. Please check your download client settings and ensure the client is running and accessible.`;
+        errorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        // Revert button to original state after 3 seconds
+        setTimeout(() => {
+          errorIcon.classList.add('hidden');
+          buttonText.classList.remove('hidden');
+          buttonElement.classList.remove(...DL_ERR);
+          buttonElement.disabled = false;
+        }, 3000);
+      }
+    } catch (error) {
+      // Hide spinner, show error X
+      spinner.classList.add('hidden');
+      errorIcon.classList.remove('hidden');
+      buttonElement.classList.add(...DL_ERR);
+      
+      // Show error banner with details
+      errorBanner.classList.remove('hidden');
+      errorMessage.textContent = `Network error: ${error.message}. Please check your download client settings and ensure Momamouse can reach your torrent client.`;
+      errorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      // Revert button to original state after 3 seconds
+      setTimeout(() => {
+        errorIcon.classList.add('hidden');
+        buttonText.classList.remove('hidden');
+        buttonElement.classList.remove(...DL_ERR);
+        buttonElement.disabled = false;
+      }, 3000);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    // Advanced Filters Toggle
+    const advancedFiltersToggle = document.getElementById('advanced-filters-toggle');
+    const advancedFilters = document.getElementById('advanced-filters');
+    const advancedFiltersChevron = document.getElementById('advanced-filters-chevron');
+    
+    if (advancedFiltersToggle && advancedFilters) {
+      advancedFiltersToggle.addEventListener('click', () => {
+        advancedFilters.classList.toggle('hidden');
+        advancedFiltersChevron.classList.toggle('rotate-180');
+        advancedFiltersToggle.setAttribute('aria-expanded', String(!advancedFilters.classList.contains('hidden')));
+      });
+    }
+
+    // Check if user has dismissed the MAM notice
+    const hideNotice = localStorage.getItem('momamouse_hide_mam_notice') === 'true';
+    if (hideNotice) {
+      const notice = document.getElementById('mam-login-notice');
+      if (notice) notice.style.display = 'none';
+    }
+  });
+</script>
+
+{% endblock %}

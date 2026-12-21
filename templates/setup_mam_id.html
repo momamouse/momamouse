@@ -1,0 +1,122 @@
+{% extends "login_base.html" %}
+
+{% block title %}MAM ID Setup - Momamouse{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-2xl rounded-2xl text-lime-100 p-8 max-h-[80vh] overflow-y-auto">
+    <div class="text-center mb-6">
+        <h1 class="text-3xl font-bold text-lime-100 mb-4">Welcome to Momamouse!</h1>
+        <p class="text-white">Let's get you set up with your MAM ID</p>
+    </div>
+
+    <form method="POST" id="mam-id-form" class="space-y-6">
+        {{ form.hidden_tag() }}
+        
+        <div>
+            <label for="mam_id" class="block mb-2 text-sm font-bold text-white">
+                MAM ID <span class="text-red-400">*</span>
+            </label>
+            {{ form.mam_id(
+                class="my-4 bg-green-100 border border-emerald-800 text-emerald-800 text-sm rounded-lg hover:ring-2 hover:ring-green-500 dark:hover:ring-2 dark:hover:ring-green-500 transition duration-300 focus:ring-green-500 focus:border-green-500 block w-full p-4 dark:bg-gray-800 dark:border-green-600 placeholder-emerald-900 dark:placeholder-gray-100 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500 font-mono text-sm",
+                id="mam_id"
+            ) }}
+            {% if form.mam_id.errors %}
+                <div class="mt-2 text-sm text-[#8a1c1c] dark:text-red-300">
+                    {% for error in form.mam_id.errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Collapsible Guide -->
+        <div id="accordion-guide" data-accordion="collapse" class="border border-transparent dark:border-transparent rounded-lg">
+            <h2 id="accordion-guide-heading">
+                <button type="button" class="flex items-center transition duration-300 justify-between w-full p-5 font-medium text-left bg-green-100 text-emerald-800 dark:text-white dark:bg-gray-800 hover:ring-2 hover:ring-green-500 dark:hover:ring-2 dark:hover:ring-green-500 rounded-lg focus:ring-2 focus:ring-green-200 dark:focus:ring-green-800" data-accordion-target="#accordion-guide-body" aria-expanded="false" aria-controls="accordion-guide-body">
+                    <span class="flex gap-4 items-center pr-2">
+                        <svg class="w-5 h-5 mr-2 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                        </svg>
+                        How to get your MAM ID (Click to expand)
+                    </span>
+                    <svg data-accordion-icon class="w-6 h-6 shrink-0 rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+            </h2>
+            <div id="accordion-guide-body" class="hidden" aria-labelledby="accordion-guide-heading">
+                <div class="p-5 bg-green-100 dark:bg-gray-800 mt-1.5 rounded-lg transition duration-300 hover:ring-2 hover:ring-green-500 dark:hover:ring-2 dark:hover:ring-green-500">
+                    <div class="space-y-4 text-sm text-emerald-800 dark:text-white">
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">1</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Log in to MyAnonamouse</p>
+                                <p>Visit <a href="https://www.myanonamouse.net" target="_blank" class="text-green-600 dark:text-green-400 hover:underline">myanonamouse.net</a> and sign in to your account.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">2</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Navigate to Security Settings</p>
+                                <p>Go to <strong>Preferences → Security</strong> in the top menu.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">3</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Choose ASN-locked Session</p>
+                                <p class="mb-2">Select <strong>"ASN (Autonomous System Number) locked session"</strong> from the available options.</p>
+                                <div class="bg-green-100 dark:bg-emerald-900 border-l-4 border-green-500 p-3 rounded transition duration-300 hover:ring-2 hover:ring-green-500 dark:hover:ring-2 dark:hover:ring-green-500">
+                                    <p class="text-emerald-800 dark:text-white text-xs">
+                                        <strong>Important for VPN users:</strong> ASN-locked sessions prevent disconnections when your VPN changes IP addresses within the same network provider.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">4</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Enable Dynamic Seedbox</p>
+                                <p>Check the box: <strong>"Allow this session to set dynamic seedbox"</strong></p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">5</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Generate MAM ID</p>
+                                <p>Click <strong>"View IP Lock session cookie"</strong> button to display your MAM ID.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">6</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Copy the Entire String</p>
+                                <p>Your MAM ID will be a very long string of characters. Copy the <strong>entire</strong> string carefully.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full text-xs font-bold mr-3 mt-0.5">7</span>
+                            <div>
+                                <p class="font-semibold text-emerald-800 dark:text-white mb-1">Paste Into Momamouse</p>
+                                <p>Paste the entire MAM ID string into the field above and click "Save MAM ID".</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full">
+            Save MAM ID
+        </button>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+{% endblock %}

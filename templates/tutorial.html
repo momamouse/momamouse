@@ -1,0 +1,166 @@
+{% extends "layout.html" %}
+{% import "_components.html" as ui %}
+
+{% block title %}Momamouse - Tutorial{% endblock %}
+
+
+{% block content %}
+{% set sections = [
+  ("session-type", "Choose the session type"),
+  ("rate-limits", "Rate limits and scheduling"),
+  ("cookies", "Cookie persistence"),
+  ("errors", "Common errors and fixes"),
+  ("checklist", "Setup checklist"),
+] %}
+<div class="flex flex-col gap-6">
+  {{ ui.page_header('MAM Dynamic Seedbox IP: Setup & Troubleshooting', 'This guide helps you configure and maintain a reliable Dynamic Seedbox IP update for MyAnonamouse (MAM), especially when running through VPNs like Gluetun.', "M12 6.25v13m0-13C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25") }}
+
+  <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <!-- On this page: chips on phones, sticky card on lg -->
+    <nav aria-label="On this page" class="tut-nav">
+      <p class="mb-2 hidden px-2 text-xs font-semibold uppercase tracking-wide text-mm-muted lg:block">On this page</p>
+      <ol class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
+        {% for id, title in sections %}
+        <li class="flex-shrink-0">
+          <a href="#{{ id }}" class="tut-nav-link" data-tut-link="{{ id }}"{% if loop.first %} aria-current="true"{% endif %}>
+            <span class="step-chip step-chip-sm" aria-hidden="true">{{ loop.index }}</span>{{ title }}
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+    </nav>
+
+    <!-- One reading column -->
+    <article class="card tut-body shadow-lg">
+
+      <section id="session-type" class="tut-section">
+        <h2 class="tut-heading"><span class="step-chip" aria-hidden="true">1</span>Choose the session type</h2>
+        {{ ui.banner('warn', 'Use an ASN-locked session, not IP-locked', 'For VPN and Gluetun users: an IP-locked session breaks every time the VPN changes your IP.') }}
+        <p>In MAM Preferences → Security, turn on <b>Allow this session to set dynamic seedbox</b>.</p>
+        <p>Find your VPN provider's ASN on <a class="link" href="https://ipinfo.io/" target="_blank" rel="noopener noreferrer">ipinfo.io</a> and lock your session to that ASN.</p>
+      </section>
+
+      <section id="rate-limits" class="tut-section">
+        <h2 class="tut-heading"><span class="step-chip" aria-hidden="true">2</span>Rate limits and scheduling</h2>
+        {% call ui.banner('info', 'MAM allows one update per hour; Momamouse waits 65 minutes') %}
+        <p class="mt-1.5 flex flex-wrap gap-1.5">
+          {{ ui.badge('ok', 'MAM limit: 1 per hour') }}
+          {{ ui.badge('ok', 'Momamouse: every 65 min') }}
+          {{ ui.badge('warn', 'After a 429: ~70 min') }}
+        </p>
+        {% endcall %}
+        <p>MAM's API limit is <b>once per hour</b>, over a rolling window. Momamouse schedules updates every 65 minutes to add a safe buffer.</p>
+        <p class="text-mm-muted">If MAM rate-limits a request (HTTP 429), Momamouse backs off for about 70 minutes on its own.</p>
+      </section>
+
+      <section id="cookies" class="tut-section">
+        <h2 class="tut-heading"><span class="step-chip" aria-hidden="true">3</span>Cookie persistence</h2>
+        <p>Each <code class="tut-code">mam_id</code> value stops working 30 days after MAM issues it. MAM sends a replacement value back with its responses, and Momamouse saves it, so the session keeps going without you pasting in a new MAM_ID.</p>
+        <p class="text-mm-muted">Because of this, the MAM_ID shown in Settings changes over time. That's expected.</p>
+        <p>Give Momamouse <b>its own session</b>; don't share its MAM_ID with Prowlarr, Jackett or other tools.</p>
+        <p class="text-mm-muted">If MAM rejects the session, a banner appears (and a Telegram alert, if configured in Settings → Notifications). Automatic pings pause until you enter a new MAM_ID.</p>
+      </section>
+
+      <section id="errors" class="tut-section">
+        <h2 class="tut-heading"><span class="step-chip" aria-hidden="true">4</span>Common errors and fixes</h2>
+        <ul class="tut-errors">
+          {% for code, name, fix in [
+            ("403", "IP mismatch", "Your session is IP-locked but your IP changed. Use an ASN lock instead."),
+            ("403", "ASN mismatch", "The current ASN isn't allowed. Add your VPN provider's ASN to the session."),
+            ("403", "Invalid session / cookie", "Create a new ASN-locked session in MAM and paste its MAM_ID into Settings."),
+            ("403", "Non-API or not allowed", "Create a proper IP/ASN-locked API session with dynamic seedbox permission."),
+            ("429", "Last change too recent", "You're rate-limited. Momamouse waits and retries later on its own."),
+          ] %}
+          <li class="tut-error">
+            <span class="w-11 flex-shrink-0">{{ ui.badge('danger' if code == '403' else 'warn', code) }}</span>
+            <div class="min-w-0">
+              <p class="font-semibold text-mm-ink">{{ name }}</p>
+              <p class="text-mm-muted">{{ fix }}</p>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="checklist" class="tut-section">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="tut-heading mb-0"><span class="step-chip" aria-hidden="true">5</span>Setup checklist</h2>
+          <span class="badge badge-neutral tabular-nums" data-check-count aria-live="polite">0 of 4 done</span>
+        </div>
+        <ul class="tut-checklist">
+          {% for id, label in [
+            ("asn", "Use an <b>ASN-locked</b> session if your IP changes."),
+            ("seedbox", "Turn on <b>dynamic seedbox</b> permission for the session."),
+            ("mamid", "Set your <b>MAM_ID</b> in Settings → MAM Configuration."),
+            ("auto", "Let Momamouse handle cookies and scheduling automatically."),
+          ] %}
+          <li>
+            <label class="tut-check">
+              <input type="checkbox" class="tut-check-box" data-check="{{ id }}">
+              <span>{{ label | safe }}</span>
+            </label>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <div class="flex flex-wrap justify-between gap-3 border-t border-mm-line pt-6">
+        <a href="{{ url_for('index.render_index') }}" class="btn btn-secondary">Back to Home</a>
+        <a href="{{ url_for('settings.render_settings') }}" class="btn btn-primary">Go to Settings</a>
+      </div>
+    </article>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Checklist: remembered in this browser only
+  const KEY = 'mm-tutorial-checklist';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  const boxes = [...document.querySelectorAll('[data-check]')];
+  const count = document.querySelector('[data-check-count]');
+  const refresh = () => {
+    const done = boxes.filter((b) => b.checked).length;
+    count.textContent = `${done} of ${boxes.length} done`;
+    count.className = 'badge tabular-nums ' + (done === boxes.length ? 'badge-ok' : 'badge-neutral');
+  };
+  boxes.forEach((box) => {
+    box.checked = !!saved[box.dataset.check];
+    box.addEventListener('change', () => {
+      saved[box.dataset.check] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* not remembered */ }
+      refresh();
+    });
+  });
+  refresh();
+
+  // On this page: highlight the section being read
+  const links = new Map([...document.querySelectorAll('[data-tut-link]')].map((a) => [a.dataset.tutLink, a]));
+  const setCurrent = (id) => links.forEach((a, key) => {
+    if (key === id) {
+      a.setAttribute('aria-current', 'true');
+      // phones: bring the chip into view sideways only, never move the page
+      const row = a.closest('ol');
+      if (window.innerWidth < 1024 && row) row.scrollTo({ left: a.parentElement.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' });
+    } else a.removeAttribute('aria-current');
+  });
+  const sections = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+  let scroller = document.scrollingElement;
+  const pick = (e) => {
+    if (e && e.target instanceof Element) scroller = e.target;
+    const line = window.innerHeight * 0.3;
+    let current = sections[0];
+    for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s;
+    // at the bottom of the page, the last section is current
+    if (scroller && scroller.scrollHeight > scroller.clientHeight && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) current = sections[sections.length - 1];
+    if (current) setCurrent(current.id);
+  };
+  document.addEventListener('scroll', pick, { passive: true, capture: true });
+  links.forEach((a, id) => a.addEventListener('click', () => setCurrent(id)));
+  pick();
+})();
+</script>
+
+{% include "_momamouse_says.html" %}
+{% endblock %}

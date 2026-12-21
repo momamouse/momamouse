@@ -1,0 +1,275 @@
+{% extends "layout.html" %}
+{% import "_components.html" as ui %}
+{% block title %}Momamouse - Stats{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4">
+  {% set unsat_pct = ((mam_stats.unsat.count|float / mam_stats.unsat.limit|float * 100) if mam_stats.unsat.limit|float > 0 else 0) %}
+  {% call ui.page_header("Torrent Statistics", "Your MAM seeding health and download activity", "M4 19V5m0 14h16M8 15l3-4 3 2 5-6") %}
+    {{ ui.lead_figure("Ratio", "%.2f"|format(mam_stats.ratio|float), "↑ " ~ mam_stats.uploaded ~ " · ↓ " ~ mam_stats.downloaded) }}
+    {{ ui.lead_figure("Seed Bonus", "{:,}".format(mam_stats.seedbonus|int), "Earned from seeding") }}
+    {% call ui.lead_figure("Unsatisfied", mam_stats.unsat.count ~ " / " ~ mam_stats.unsat.limit, None, 'danger' if alert_level == 'danger' else ('warn' if alert_level == 'warning' else None)) %}
+      <div class="mt-2 h-1.5 w-full max-w-40 rounded-full bg-mm-raised" role="presentation">
+        <div class="h-1.5 rounded-full {% if alert_level == 'danger' %}bg-red-600{% elif alert_level == 'warning' %}bg-amber-400{% else %}bg-mm-accent{% endif %}" style="width: {{ [unsat_pct, 100]|min|round }}%"></div>
+      </div>
+      <p class="lead-figure-sub">{{ "%.0f"|format(unsat_pct) }}% of limit</p>
+    {% endcall %}
+    {{ ui.lead_figure("Class", mam_stats.classname, mam_stats.username) }}
+  {% endcall %}
+
+  <!-- Alert Banner (if approaching limit) -->
+  {% if alert_level in ['warning', 'danger'] %}
+  <div role="alert" class="banner {{ 'banner-danger' if alert_level == 'danger' else 'banner-warn' }}">
+    <svg class="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    <div>
+      <p class="banner-title">{% if alert_level == 'danger' %}Critical:{% else %}Warning:{% endif %} approaching the unsatisfied limit</p>
+      <p class="mt-0.5">
+        You have {{ mam_stats.unsat.count }} unsatisfied torrents out of {{ mam_stats.unsat.limit }} allowed.
+        {% if alert_level == 'danger' %}Please start seeding to avoid H&amp;R violations.{% else %}Consider reducing your unsatisfied count soon.{% endif %}
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Seeding Health Breakdown -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Chart -->
+    <div class="card shadow-lg p-6">
+      <h2 class="card-title mb-4">Seeding Status Distribution</h2>
+      <div class="relative" style="height: 300px;">
+        <canvas id="seedingChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Stats Table -->
+    <div class="card shadow-lg p-6">
+      <h2 class="card-title mb-4">Detailed Breakdown</h2>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between p-3 bg-[#afdfc3] dark:bg-green-900 rounded-lg border border-[#8fcfab] dark:border-green-800 transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 bg-green-500 dark:bg-green-400 rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">Seeding - Satisfied</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.sSat.count }}</span>
+        </div>
+        
+        <div class="flex items-center justify-between p-3 bg-[#fde7a8] dark:bg-yellow-900 rounded-lg border border-[#f2c14e] dark:border-yellow-800 transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 bg-yellow-500 dark:bg-yellow-400 rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">Seeding - Unsatisfied</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.seedUnsat.count }}</span>
+        </div>
+        
+        <div class="flex items-center justify-between p-3 status-quiet rounded-lg border transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 status-quiet-dot rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">Not Seeding - Satisfied</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.inactSat.count }}</span>
+        </div>
+        
+        <div class="flex items-center justify-between p-3 bg-[#fdd5b1] dark:bg-orange-900 rounded-lg border border-[#f5a66a] dark:border-orange-800 transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 bg-orange-500 dark:bg-orange-400 rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">Not Seeding - Unsatisfied</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.inactUnsat.count }}</span>
+        </div>
+        
+        <div class="flex items-center justify-between p-3 bg-[#dcd0f2] dark:bg-purple-900 rounded-lg border border-[#b9a3e3] dark:border-purple-800 transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 bg-purple-500 dark:bg-purple-400 rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">Leeching</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.leeching.count }}</span>
+        </div>
+        
+        {% if mam_stats.seedHnr.count > 0 or mam_stats.inactHnr.count > 0 %}
+        <div class="flex items-center justify-between p-3 bg-[#fbd0d0] dark:bg-red-900 rounded-lg border border-[#ef9a9a] dark:border-red-800 transition duration-300">
+          <div class="flex items-center">
+            <div class="w-3 h-3 bg-red-500 dark:bg-red-400 rounded-full mr-3"></div>
+            <span class="text-sm font-medium text-mm-ink">H&R Violations</span>
+          </div>
+          <span class="text-sm font-bold text-mm-ink">{{ mam_stats.seedHnr.count + mam_stats.inactHnr.count }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Downloads Table -->
+  <div class="card shadow-lg">
+    <div class="p-6 border-b border-transparent dark:border-gray-700 flex justify-between items-center">
+      <div>
+        <h2 class="card-title">Recent Downloads</h2>
+        <p class="mt-1 text-sm text-mm-muted">Torrents downloaded through Momamouse ({{ local_download_count }} total)</p>
+      </div>
+      <a href="/api/stats/export" class="btn btn-primary">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        Export CSV
+      </a>
+    </div>
+    
+    <div id="downloads-table-container" class="p-6">
+      <div class="flex flex-col items-center justify-center py-8">
+        <svg class="animate-spin h-10 w-10 text-mm-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-3 text-sm text-mm-muted">Loading downloads...</p>
+      </div>
+    </div>
+  </div>
+
+{% include "_momamouse_says.html" %}
+
+<!-- Load Chart.js for seeding distribution chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  // Initialize Chart.js after library loads
+  document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('seedingChart');
+    if (ctx && typeof Chart !== 'undefined') {
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: [
+            'Seeding - Satisfied',
+            'Seeding - Unsatisfied', 
+            'Not Seeding - Satisfied',
+            'Not Seeding - Unsatisfied',
+            'Leeching'
+            {% if mam_stats.seedHnr.count > 0 or mam_stats.inactHnr.count > 0 %},'H&R Violations'{% endif %}
+          ],
+          datasets: [{
+            data: [
+              {{ mam_stats.sSat.count }},
+              {{ mam_stats.seedUnsat.count }},
+              {{ mam_stats.inactSat.count }},
+              {{ mam_stats.inactUnsat.count }},
+              {{ mam_stats.leeching.count }}
+              {% if mam_stats.seedHnr.count > 0 or mam_stats.inactHnr.count > 0 %},{{ mam_stats.seedHnr.count + mam_stats.inactHnr.count }}{% endif %}
+            ],
+            backgroundColor: [
+              'rgb(34, 197, 94)',   // green
+              'rgb(234, 179, 8)',   // yellow
+              document.documentElement.classList.contains('dark') ? '#8aa99b' : '#4b6358',  // quiet grey-green
+              'rgb(249, 115, 22)',  // orange
+              'rgb(168, 85, 247)'   // purple
+              {% if mam_stats.seedHnr.count > 0 or mam_stats.inactHnr.count > 0 %},'rgb(239, 68, 68)'{% endif %}  // red
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: document.documentElement.classList.contains('dark') ? '#a3bdb1' : '#24503d',
+                padding: 15,
+                font: {
+                  size: 12
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  });
+
+  // Load recent downloads
+  async function loadRecentDownloads() {
+    try {
+      const response = await fetch('/api/stats/local?limit=20');
+      const data = await response.json();
+      
+      const container = document.getElementById('downloads-table-container');
+      
+      if (data.downloads.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <svg class="mx-auto h-12 w-12 text-mm-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <p class="mt-2 text-mm-muted">No downloads tracked yet</p>
+            <p class="text-sm text-mm-muted">Downloads made through Momamouse will appear here</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // Use array.map().join() for cleaner and slightly faster rendering
+      const rows = data.downloads.map(download => `
+        <tr class="border-b border-mm-line hover:bg-mm-raised">
+          <td class="px-4 py-3 font-medium text-mm-ink">${download.title || 'Unknown'}</td>
+          <td class="px-4 py-3">${download.author || 'N/A'}</td>
+          <td class="px-4 py-3">${download.format || 'N/A'}</td>
+          <td class="px-4 py-3">${download.size_formatted}</td>
+          <td class="px-4 py-3">${download.downloaded_at_formatted}</td>
+          <td class="px-4 py-3">
+            <span class="badge badge-neutral">
+              ${download.sent_to_client || 'Unknown'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+      
+      const html = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-mm-muted">
+            <thead class="border-b border-mm-line-strong text-xs font-semibold uppercase tracking-wide text-mm-muted">
+              <tr>
+                <th scope="col" class="px-4 py-3">Title</th>
+                <th scope="col" class="px-4 py-3">Author</th>
+                <th scope="col" class="px-4 py-3">Format</th>
+                <th scope="col" class="px-4 py-3">Size</th>
+                <th scope="col" class="px-4 py-3">Downloaded</th>
+                <th scope="col" class="px-4 py-3">Client</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        </div>
+      `;
+      
+      container.innerHTML = html;
+    } catch (error) {
+      console.error('Failed to load downloads:', error);
+      document.getElementById('downloads-table-container').innerHTML = `
+        <div class="text-center py-8 text-[#8a1c1c] dark:text-red-300">
+          <p>Failed to load downloads</p>
+        </div>
+      `;
+    }
+  }
+  
+  // Load downloads on page load
+  loadRecentDownloads();
+  
+  // Auto-refresh stats every 60 seconds
+  const statsRefreshInterval = setInterval(async () => {
+    try {
+      const response = await fetch('/api/stats/mam');
+      const data = await response.json();
+      // Could update the cards here, but for now just log
+      console.log('Stats refreshed:', data);
+    } catch (error) {
+      console.error('Failed to refresh stats:', error);
+    }
+  }, 60000);
+  
+  // Clear interval on page unload to prevent memory leak
+  window.addEventListener('beforeunload', () => {
+    clearInterval(statsRefreshInterval);
+  });
+</script>
+{% endblock %}
