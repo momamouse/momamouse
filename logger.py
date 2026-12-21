@@ -11,6 +11,23 @@ _file_handlers: dict[str, logging.Handler] = {}
 
 FORMATTER = logging.Formatter('%(asctime)s [%(levelname)s] %(name)s: %(message)s')
 
+# The Log Level setting, applied to every logger made by setup_logger
+LEVELS = {"debug": logging.DEBUG, "info": logging.INFO}
+_level = LEVELS.get(os.getenv("LOG_LEVEL", "").strip().lower(), logging.INFO)
+_names: set[str] = set()
+
+
+def set_log_level(value) -> bool:
+    """Applies the Log Level setting ("info" or "debug") to all loggers, False if it isn't one"""
+    global _level
+    level = LEVELS.get(str(value or "").strip().lower())
+    if level is None:
+        return False
+    _level = level
+    for name in _names:
+        logging.getLogger(name).setLevel(level)
+    return True
+
 
 def default_log_file() -> str:
     """Log file path, the transfer monitor uses its own"""
@@ -44,20 +61,24 @@ def get_file_handler(log_file: str) -> logging.Handler:
 
 def setup_logger(name: str,
                  log_file: str | None = None,
-                 level: int = logging.DEBUG) -> logging.Logger:
+                 level: int | None = None) -> logging.Logger:
     """
     Set up a logger that writes to both a log file and stdout.
 
     Args:
         name (str): The name of the logger (usually __name__).
         log_file (str): Path to the log file (default: see default_log_file).
-        level (int): Logging level (e.g., logging.INFO, logging.DEBUG).
+        level (int): Fixed logging level, by default it follows the Log Level setting.
 
     Returns:
         logging.Logger: Configured logger.
     """
     logger = logging.getLogger(name)
-    logger.setLevel(level)
+    if level is None:
+        _names.add(name)
+        logger.setLevel(_level)
+    else:
+        logger.setLevel(level)
     logger.propagate = False  # Prevent log messages from propagating to the root logger
 
     # Avoid adding handlers multiple times if the logger is re-imported.
