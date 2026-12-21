@@ -48,6 +48,8 @@ logger = setup_logger(__name__)
 # Settings
 #----------------------------------------------------------------------------#
 settings_db = SettingsDB().get_settings("app")
+import logger as momalogger
+momalogger.set_log_level(settings_db.get("log_level"))
 
 #----------------------------------------------------------------------------#
 # App Config.

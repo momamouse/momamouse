@@ -99,7 +99,7 @@
         "group":"General",
         "type":"dropdown",
         "label":"Log Level",
-        "desc":"Select the Log-Level desired for the applications logs",
+        "desc":"<b>info</b> (default): normal activity and problems. <b>debug</b>: everything, including every database connection and API poll. Only turn it on while tracking down a problem, the log grows quickly.",
         "multi":false,
         "options":[
             "info",

@@ -119,6 +119,9 @@ class SettingsDB(BaseDB):
         con.close()
 
     def update_settings(self, new_settings: dict):
+        if "log_level" in new_settings:
+            import logger as momalogger
+            momalogger.set_log_level(new_settings["log_level"])
         con, cur = self.get_db_connection()
         try:
             for table in self.db_info:

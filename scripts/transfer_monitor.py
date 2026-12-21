@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Separate log file so it doesn't rotate app.log
 os.environ.setdefault("MOMAMOUSE_LOG_FILE", os.path.join(os.getenv('CONFIG_DIR', '/config'), 'transfer_monitor.log'))
 
-from logger import setup_logger
+from logger import set_log_level, setup_logger
 from settings import SettingsDB
 import http_push
 
@@ -719,6 +719,7 @@ def monitor_loop():
         try:
             # Reload settings each loop so changes apply without a restart
             app_settings = settings_db.get_settings("app")
+            set_log_level(app_settings.get("log_level"))
             new_client_settings = settings_db.get_settings("download_client")
             
             # Verify Library Import is enabled
