@@ -55,6 +55,8 @@ MAM_TORRENT_BASE = "https://www.myanonamouse.net/tor/download.php"
 ALLOWED_TORRENT_HOSTS = {"www.myanonamouse.net", "myanonamouse.net"}
 # MAM's dl hashes are base64 with "," in place of "/"
 _DL_PATTERN = re.compile(r"[A-Za-z0-9,=_.+-]{8,1024}")
+# Search results give dl as "<hash>?tid=<torrent id>"
+_DL_WITH_TID = re.compile(r"(?P<dl>[A-Za-z0-9,=_.+-]{8,1024})(?:\?tid=(?P<tid>[0-9]{1,12}))?")
 INFOHASH_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
 
 
@@ -78,12 +80,31 @@ def parse_torrent_id(value) -> int | None:
     return tid
 
 
-def parse_dl_hash(value) -> str | None:
+def split_dl(value) -> Tuple[str | None, int | None]:
+    """(hash, torrent id) from a dl value, with or without MAM's ?tid= ending"""
     if value in (None, ""):
-        return None
-    if not isinstance(value, str) or not _DL_PATTERN.fullmatch(value):
+        return None, None
+    match = _DL_WITH_TID.fullmatch(value.strip()) if isinstance(value, str) else None
+    if not match:
         raise TorrentRequestError("dl is not a valid MAM download hash", "INVALID_DL")
-    return value
+    return match["dl"], parse_torrent_id(match["tid"]) if match["tid"] else None
+
+
+def parse_dl_hash(value) -> str | None:
+    return split_dl(value)[0]
+
+
+def redact_dl(dl: str | None) -> str | None:
+    """Enough of a dl hash to tell them apart in logs, a dl downloads as the user without logging in"""
+    return f"{dl[:6]}…" if dl else dl
+
+
+def redact_torrent_url(url: str) -> str:
+    if url.startswith(MAM_TORRENT_BASE + "/"):
+        rest = url[len(MAM_TORRENT_BASE) + 1:]
+        dl, _, query = rest.partition("?")
+        return f"{MAM_TORRENT_BASE}/{redact_dl(dl)}" + (f"?{query}" if query else "")
+    return url
 
 
 def validate_legacy_torrent_url(torrent_url) -> str:
@@ -123,7 +144,7 @@ def build_torrent_url(tid: int | None = None, dl: str | None = None, use_fl_wedg
             raise TorrentRequestError("use_fl_wedge needs mam_torrent_id", "TORRENT_ID_REQUIRED")
         return f"{MAM_TORRENT_BASE}?tid={tid}&fl"
     if dl:
-        return f"{MAM_TORRENT_BASE}/{dl}"
+        return f"{MAM_TORRENT_BASE}/{dl}" + (f"?tid={tid}" if tid else "")
     if tid:
         return f"{MAM_TORRENT_BASE}?tid={tid}"
     raise TorrentRequestError("Send mam_torrent_id or dl", "MISSING_TORRENT")
@@ -138,7 +159,7 @@ def download_torrent_file(torrent_url: str) -> bytes:
         raise TorrentClientError("MAM authentication cookie not configured")
 
     try:
-        logger.info(f"Downloading .torrent file server-side from: {torrent_url[:80]}...")
+        logger.info(f"Downloading .torrent file server-side from: {redact_torrent_url(torrent_url)}")
         # mam_request handles the rotated cookie
         response = mam_request("GET", torrent_url)
     except requests.exceptions.RequestException as e:
@@ -921,11 +942,11 @@ def plan_download(tid, dl, use_fl_wedge: bool, freeleech_only: bool, row: dict |
 
     vip = flag(row, 'vip')
     if row is None:
-        logger.warning(f"No cached search result for torrent {tid or dl}; skipping the VIP/freeleech checks")
+        logger.warning(f"No cached search result for torrent {tid or redact_dl(dl)}; skipping the VIP/freeleech checks")
     if vip and account_vip is False:
         raise TorrentRequestError("This torrent is VIP-only and the MAM account is not VIP", "VIP_ONLY", 403)
     if vip and account_vip is None:
-        logger.warning(f"Torrent {tid or dl} is VIP-only and the account's VIP status isn't cached; skipping the VIP check")
+        logger.warning(f"Torrent {tid or redact_dl(dl)} is VIP-only and the account's VIP status isn't cached; skipping the VIP check")
 
     free = None
     if row is not None:
@@ -935,7 +956,7 @@ def plan_download(tid, dl, use_fl_wedge: bool, freeleech_only: bool, row: dict |
     # Don't waste a wedge on something already free
     use_wedge = use_fl_wedge and free is not True
     if use_fl_wedge and not use_wedge:
-        logger.info(f"Torrent {tid or dl} is already freeleech; not spending a wedge")
+        logger.info(f"Torrent {tid or redact_dl(dl)} is already freeleech; not spending a wedge")
 
     if freeleech_only and not use_wedge:
         if free is False:
@@ -981,14 +1002,17 @@ def ensure_transfer_monitor_running() -> None:
 def add_torrent_route():
     """Adds a MAM torrent to the download client"""
     data = request.get_json(silent=True) or {}
-    logger.info(f"Torrent add requested: {({k: v for k, v in data.items() if k != 'torrent_url'})}")
+    logger.info(f"Torrent add requested: {({k: redact_dl(str(v)) if k == 'dl' else v for k, v in data.items() if k != 'torrent_url'})}")
     try:
         client = DownloadClient()
         if not client.client_settings.get("downloads_enabled"):
             return error_response("Downloads via a torrent client are disabled in Settings", "DOWNLOADS_DISABLED", 403)
 
         tid = parse_torrent_id(data.get('mam_torrent_id'))
-        dl = parse_dl_hash(data.get('dl'))
+        dl, dl_tid = split_dl(data.get('dl'))
+        if tid and dl_tid and tid != dl_tid:
+            raise TorrentRequestError("dl and mam_torrent_id point at different torrents", "TORRENT_MISMATCH")
+        tid = tid or dl_tid
         if not tid and not dl and data.get('torrent_url'):
             legacy_tid, legacy_dl = ids_from_legacy_url(validate_legacy_torrent_url(data['torrent_url']))
             tid, dl = tid or legacy_tid, legacy_dl

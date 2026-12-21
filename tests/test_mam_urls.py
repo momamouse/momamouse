@@ -156,7 +156,8 @@ def test_ids_from_legacy_url():
 
 def test_build_torrent_url():
     assert build_torrent_url(tid=7) == "https://www.myanonamouse.net/tor/download.php?tid=7"
-    assert build_torrent_url(tid=7, dl="abcdefgh12") == "https://www.myanonamouse.net/tor/download.php/abcdefgh12"
+    assert build_torrent_url(tid=7, dl="abcdefgh12") == "https://www.myanonamouse.net/tor/download.php/abcdefgh12?tid=7"
+    assert build_torrent_url(dl="abcdefgh12") == "https://www.myanonamouse.net/tor/download.php/abcdefgh12"
     assert build_torrent_url(tid=7, dl="abcdefgh12", use_fl_wedge=True) == \
         "https://www.myanonamouse.net/tor/download.php?tid=7&fl"
     with pytest.raises(TorrentRequestError):
@@ -171,7 +172,26 @@ def test_bad_torrent_ids(value):
         parse_torrent_id(value)
 
 
-@pytest.mark.parametrize("value", ["../../etc", "abc/def/ghij", "short", "has space here", "x?y=zzzzzz", 5])
+@pytest.mark.parametrize("value", ["../../etc", "abc/def/ghij", "short", "has space here", "x?y=zzzzzz", 5,
+                                   "abcdefgh12?tid=", "abcdefgh12?tid=7&fl", "abcdefgh12?tid=7?tid=8",
+                                   "abcdefgh12?id=7", "abcdefgh12?tid=-7", "abcdefgh12#tid=7"])
 def test_bad_dl_hashes(value):
     with pytest.raises(TorrentRequestError):
         parse_dl_hash(value)
+
+
+def test_dl_from_search_results_keeps_its_torrent_id():
+    from download_clients import split_dl
+    assert split_dl("zq0cR_5w-AbC,d==?tid=1189351") == ("zq0cR_5w-AbC,d==", 1189351)
+    assert split_dl("zq0cR_5w-AbC,d==") == ("zq0cR_5w-AbC,d==", None)
+    assert split_dl(None) == (None, None)
+    assert parse_dl_hash("zq0cR_5w-AbC,d==?tid=1189351") == "zq0cR_5w-AbC,d=="
+
+
+def test_dl_is_redacted_in_logs():
+    from download_clients import redact_dl, redact_torrent_url
+    assert redact_dl("zq0cR_5w-AbC,d==") == "zq0cR_…"
+    assert redact_torrent_url("https://www.myanonamouse.net/tor/download.php/zq0cR_5w-AbC,d==?tid=9") == \
+        "https://www.myanonamouse.net/tor/download.php/zq0cR_…?tid=9"
+    assert redact_torrent_url("https://www.myanonamouse.net/tor/download.php?tid=9") == \
+        "https://www.myanonamouse.net/tor/download.php?tid=9"

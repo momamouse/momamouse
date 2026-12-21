@@ -80,7 +80,29 @@ def test_add_by_id_builds_mam_url(client):
 def test_add_by_dl(client):
     r = client.post("/api/torrents/add", json={"dl": "abcdefgh,12==", "mam_torrent_id": "42"})
     assert r.status_code == 200
-    assert FakeClient.added == ["https://www.myanonamouse.net/tor/download.php/abcdefgh,12=="]
+    assert FakeClient.added == ["https://www.myanonamouse.net/tor/download.php/abcdefgh,12==?tid=42"]
+
+
+def test_add_with_dl_as_the_search_page_sends_it(client, caplog):
+    """dl straight from a search result, with MAM's ?tid= ending"""
+    dl = "zq0cR_5w-AbCdEfGhIjKl,mn=="
+    r = client.post("/api/torrents/add", json={"dl": f"{dl}?tid=1189351", "title": "The Fall", "author": "A",
+                                               "format": "epub", "size_bytes": 928768, "mam_torrent_id": "1189351"})
+    assert r.status_code == 200, r.get_json()
+    assert FakeClient.added == [f"https://www.myanonamouse.net/tor/download.php/{dl}?tid=1189351"]
+    assert FakeLocalDB.rows[0]["mam_torrent_id"] == "1189351"
+    assert dl not in caplog.text and "Torrent add requested" in caplog.text and "zq0cR_…" in caplog.text
+
+
+def test_add_with_only_dl_takes_the_id_from_it(client):
+    r = client.post("/api/torrents/add", json={"dl": "abcdefgh,12==?tid=77"})
+    assert r.status_code == 200 and FakeClient.added == ["https://www.myanonamouse.net/tor/download.php/abcdefgh,12==?tid=77"]
+    assert FakeLocalDB.rows[0]["mam_torrent_id"] == "77"
+
+
+def test_dl_and_id_for_different_torrents_are_refused(client):
+    r = client.post("/api/torrents/add", json={"dl": "abcdefgh,12==?tid=77", "mam_torrent_id": 78})
+    assert r.status_code == 400 and r.get_json()["code"] == "TORRENT_MISMATCH" and FakeClient.added == []
 
 
 def test_evil_torrent_url_rejected(client):

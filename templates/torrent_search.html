@@ -217,7 +217,7 @@
   <!---------------------------------------------->
   {% if results %}
     <!-- Download Client Error Banner -->
-    {% call ui.banner('danger', 'Download client error', attrs={'id': 'download-error-banner', 'class': 'hidden mb-4', 'role': 'alert'}, dismiss_id='download-error-close') %}
+    {% call ui.banner('danger', 'Download failed', attrs={'id': 'download-error-banner', 'class': 'hidden mb-4', 'role': 'alert'}, dismiss_id='download-error-close') %}
       <p id="download-error-message" class="mt-0.5"></p>
     {% endcall %}
     <script>
@@ -522,7 +522,9 @@
         
         // Show error banner with details
         errorBanner.classList.remove('hidden');
-        errorMessage.textContent = `Failed to add torrent: ${data.message}. Please check your download client settings and ensure the client is running and accessible.`;
+        const clientHint = data.code === 'DOWNLOAD_CLIENT_ERROR'
+          ? ' Please check your download client settings and ensure the client is running and accessible.' : '';
+        errorMessage.textContent = `Failed to add torrent: ${data.message || data.error || 'unknown error'}.${clientHint}`;
         errorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         
         // Revert button to original state after 3 seconds
