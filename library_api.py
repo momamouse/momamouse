@@ -6,7 +6,7 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, request
 
-from api import require_api_key_or_login
+from api import quiet_api_log, require_api_key_or_login
 from logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -274,6 +274,7 @@ def create_request():
 
 @library_api.route('/requests/<client_ref>', methods=['GET'])
 @require_api_key_or_login
+@quiet_api_log
 def request_status(client_ref):
     """Download & delivery state of a library request"""
     from download_clients import DownloadClient, MAX_CLIENT_REF_LENGTH, combine_torrent_status, library_status

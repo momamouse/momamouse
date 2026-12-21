@@ -45,6 +45,14 @@ def log_api_request(user, endpoint, method, status_code, response_time=None):
 def get_request_api_key():
     return request.headers.get('X-API-Key') or request.args.get('api_key')
 
+def quiet_api_log(f):
+    """Logs this route's API access lines at debug level, for routes other apps poll every few seconds"""
+    f._quiet_api_log = True
+    return f
+
+def _access_log(f):
+    return logger.debug if getattr(f, '_quiet_api_log', False) else logger.info
+
 def require_api_key_or_login(f):
     """Decorator that accepts EITHER valid API key OR Flask-Login session"""
     @wraps(f)
@@ -55,7 +63,7 @@ def require_api_key_or_login(f):
         # Check if user is logged in via Flask-Login
         if current_user.is_authenticated:
             g.api_user = current_user
-            logger.info(f"Authenticated via session: {current_user.username} → {request.method} {request.path}")
+            _access_log(f)(f"Authenticated via session: {current_user.username} → {request.method} {request.path}")
             return f(*args, **kwargs)
         
         # Fall back to API key authentication
@@ -138,7 +146,7 @@ def require_api_key(f):
         # Store user and timing in request context
         g.api_user = user
         g.api_start_time = start_time
-        logger.info(f"API access: {user.username} ({user.role}) → {request.method} {endpoint_path}")
+        _access_log(f)(f"API access: {user.username} ({user.role}) → {request.method} {endpoint_path}")
         
         # Execute the route
         try:

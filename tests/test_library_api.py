@@ -257,3 +257,19 @@ def test_unreachable_client_is_a_source_error(client):
     FakeClient.unreachable = True
     code, body = status(client)
     assert code == 502 and "Could not reach the download client" in body["error"]
+
+
+def test_status_polls_are_logged_at_debug_only(client, caplog):
+    import logging
+    requested(client)
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        assert status(client)[0] == 200
+    assert "Authenticated via session" not in caplog.text
+    with caplog.at_level(logging.DEBUG, logger="api"):
+        status(client)
+    assert "Authenticated via session: tester → GET /api/library/v1/requests/lib:7" in caplog.text
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        client.get("/api/library/v1/info")
+    assert "Authenticated via session: tester → GET /api/library/v1/info" in caplog.text
