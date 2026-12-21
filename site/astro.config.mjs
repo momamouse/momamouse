@@ -14,6 +14,7 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/momamouse/momamouse/edit/main/site/' },
       customCss: ['@fontsource-variable/inter', './src/styles/theme.css'],
       lastUpdated: true,
+      routeMiddleware: './src/routeData.ts',
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: 'https://momamouse.mom/images/overview-dark.webp' } },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#065f46' } },
