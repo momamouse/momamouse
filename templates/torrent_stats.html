@@ -97,6 +97,66 @@
     </div>
   </div>
 
+  <!-- Failed Imports -->
+  {% if failed_imports %}
+  <div id="failed-imports" class="card shadow-lg p-6 min-w-0" style="scroll-margin-top: 1rem">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="card-title">Failed imports</h2>
+        <p class="mt-1 max-w-4xl text-sm text-mm-muted">
+          These books finished downloading but couldn't be handed to your library app after 3 attempts.
+          Fix the cause and retry, or dismiss them. Retry only helps while the torrent is still in your download client.
+        </p>
+      </div>
+      {% if can_manage_imports %}
+      <form method="POST" action="{{ url_for('torrent_stats.dismiss_all_failed_imports') }}"
+            onsubmit="return confirm('Dismiss all {{ failed_imports|length }} failed imports? This only clears them from Momamouse, nothing is deleted from your download client.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost">Dismiss all</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-mm-ink">
+        <thead class="border-b border-mm-line-strong text-xs font-semibold uppercase tracking-wide text-mm-muted">
+          <tr>
+            <th class="px-4 py-2">Book</th>
+            <th class="px-4 py-2">Failed</th>
+            <th class="px-4 py-2">Error</th>
+            {% if can_manage_imports %}<th class="px-4 py-2 text-right"><span class="sr-only">Actions</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in failed_imports %}
+          <tr class="border-b border-mm-line align-top">
+            <td class="px-4 py-3">
+              <p class="font-semibold">{{ t.title or t.torrent_hash[:8] }}</p>
+              <p class="text-xs text-mm-muted">{% if t.author %}{{ t.author }} · {% endif %}{{ t.format or '' }}</p>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ t.failed_at_formatted }}</td>
+            <td class="px-4 py-3">{{ t.error_message or 'Unknown error' }}</td>
+            {% if can_manage_imports %}
+            <td class="px-4 py-3">
+              <div class="flex justify-end gap-2">
+                <form method="POST" action="{{ url_for('torrent_stats.retry_failed_import', torrent_hash=t.torrent_hash) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-secondary">Retry</button>
+                </form>
+                <form method="POST" action="{{ url_for('torrent_stats.dismiss_failed_import', torrent_hash=t.torrent_hash) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost">Dismiss</button>
+                </form>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Recent Downloads Table -->
   <div class="card shadow-lg">
     <div class="p-6 border-b border-transparent dark:border-gray-700 flex justify-between items-center">

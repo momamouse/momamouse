@@ -263,7 +263,7 @@
 
       <!-- Failed Imports Banner (shown when imports fail after max retries) -->
       {% call ui.banner('danger', 'Import Failures',
-           link=(url_for('torrent_stats.render_stats_page'), 'View failed transfers →'),
+           link=(url_for('torrent_stats.render_stats_page', _anchor='failed-imports'), 'View failed imports →'),
            attrs={'id': 'import-failed-banner', 'class': 'hidden mb-4 shadow-md'},
            dismiss_id='import-failed-banner-close') %}
         <p class="mt-0.5"><span id="import-failed-count">0</span> book(s) failed to import after 3 attempts.</p>

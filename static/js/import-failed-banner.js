@@ -1,26 +1,31 @@
-// Failed Import Banner Management
-// Shows dismissible banner when imports fail after max retries
+// Failed import banner
+// Dismissing it remembers when the newest failure happened, so it only comes back for newer ones
 
 document.addEventListener("DOMContentLoaded", function() {
     const banner = document.getElementById("import-failed-banner");
     const closeButton = document.getElementById("import-failed-banner-close");
     const countElement = document.getElementById("import-failed-count");
-    
+
     if (!banner || !closeButton || !countElement) {
-        return; // Elements not found, exit gracefully
+        return;
     }
-    
-    // Check if banner was dismissed
-    const dismissed = localStorage.getItem("import-failed-banner-dismissed");
-    
-    // Fetch failed transfer count from API
+
+    const KEY = "import-failed-banner-dismissed-at";
+    let latestFailedAt = null;
+
+    // the old flag hid the banner for good, including for new failures
+    try { localStorage.removeItem("import-failed-banner-dismissed"); } catch (e) { /* private mode */ }
+
+    let dismissedAt = 0;
+    try { dismissedAt = parseFloat(localStorage.getItem(KEY)) || 0; } catch (e) { dismissedAt = 0; }
+
     fetch("/api/stats/import-failed")
         .then(response => response.json())
         .then(data => {
             const failedCount = data.failed_count || 0;
-            
-            // Only show banner if there are failures and it wasn't dismissed
-            if (failedCount > 0 && !dismissed) {
+            latestFailedAt = data.latest_failed_at || null;
+
+            if (failedCount > 0 && (!latestFailedAt || latestFailedAt > dismissedAt)) {
                 countElement.textContent = failedCount;
                 banner.classList.remove("hidden");
             }
@@ -28,10 +33,11 @@ document.addEventListener("DOMContentLoaded", function() {
         .catch(error => {
             console.error("Failed to fetch failed imports:", error);
         });
-    
-    // Handle dismiss button click
+
     closeButton.addEventListener("click", function() {
         banner.classList.add("hidden");
-        localStorage.setItem("import-failed-banner-dismissed", "true");
+        if (latestFailedAt) {
+            try { localStorage.setItem(KEY, String(latestFailedAt)); } catch (e) { /* not remembered */ }
+        }
     });
 });

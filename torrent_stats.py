@@ -1,5 +1,6 @@
-from flask import Blueprint, render_template, jsonify, request, Response
-from flask_login import login_required
+from flask import Blueprint, render_template, jsonify, request, Response, redirect, url_for, flash
+from flask_login import login_required, current_user
+import re
 from typing import Dict, Any, List
 import csv
 import io
@@ -24,6 +25,7 @@ from constants import get_random_welcome_message, CONFIG_DIR
 from base_db import BaseDB
 from cache import CacheDB
 from api import require_api_key_or_login
+from auth import admin_required
 
 class LocalDownloadsDB(BaseDB):
     """Database for tracking locally downloaded torrents"""
@@ -138,6 +140,11 @@ class LocalDownloadsDB(BaseDB):
             con.close()
 
 
+# Out of attempts, or failed outright, and not transferred since
+FAILED_WHERE = ("(transfer_status = 'failed' OR (retry_count >= 3 "
+                "AND COALESCE(transfer_status, 'pending') != 'transferred'))")
+
+
 class PendingTransfersDB(BaseDB):
     """Database for tracking pending imports"""
     SCHEMA = 'db_schemas/pending_transfers_schema.sql'
@@ -230,13 +237,12 @@ class PendingTransfersDB(BaseDB):
         con, cur = self.get_db_connection()
         
         try:
-            cur.execute("""
+            cur.execute(f"""
                 SELECT torrent_hash, title, author, format, added_at, 
                        last_checked, retry_count, error_message
                 FROM pending_transfers
-                WHERE transfer_status = 'failed'
-                   OR (retry_count >= 3 AND COALESCE(transfer_status, 'pending') != 'transferred')
-                ORDER BY added_at DESC
+                WHERE {FAILED_WHERE}
+                ORDER BY COALESCE(last_checked, added_at) DESC
             """)
             
             rows = cur.fetchall()
@@ -282,13 +288,59 @@ class PendingTransfersDB(BaseDB):
         con, cur = self.get_db_connection()
         
         try:
-            cur.execute("""SELECT COUNT(*) FROM pending_transfers
-                           WHERE transfer_status = 'failed'
-                              OR (retry_count >= 3 AND COALESCE(transfer_status, 'pending') != 'transferred')""")
+            cur.execute(f"SELECT COUNT(*) FROM pending_transfers WHERE {FAILED_WHERE}")
             result = cur.fetchone()
             return result[0] if result else 0
         except Exception as e:
             logger.error(f"Failed to get failed count: {e}")
+            return 0
+        finally:
+            con.close()
+
+
+    def get_latest_failure_at(self):
+        """When the newest failure happened, so a dismissed banner can come back for new ones"""
+        con, cur = self.get_db_connection()
+        try:
+            cur.execute(f"SELECT MAX(COALESCE(last_checked, added_at)) FROM pending_transfers WHERE {FAILED_WHERE}")
+            result = cur.fetchone()
+            return result[0] if result and result[0] else None
+        except Exception as e:
+            logger.error(f"Failed to get latest failure time: {e}")
+            return None
+        finally:
+            con.close()
+
+    def retry_failed(self, torrent_hash: str) -> bool:
+        """Puts a failed transfer back in the queue with its attempts reset"""
+        con, cur = self.get_db_connection()
+        try:
+            cur.execute(f"""
+                UPDATE pending_transfers
+                SET retry_count = 0, transfer_status = 'pending', error_message = NULL, last_checked = NULL
+                WHERE lower(torrent_hash) = lower(?) AND ({FAILED_WHERE})
+            """, (torrent_hash,))
+            con.commit()
+            return cur.rowcount > 0
+        except Exception as e:
+            logger.error(f"Failed to retry transfer {torrent_hash[:8]}: {e}")
+            return False
+        finally:
+            con.close()
+
+    def dismiss_failed(self, torrent_hash: str | None = None) -> int:
+        """Removes one failed transfer, or all of them, returns how many went"""
+        con, cur = self.get_db_connection()
+        try:
+            if torrent_hash:
+                cur.execute(f"DELETE FROM pending_transfers WHERE lower(torrent_hash) = lower(?) AND ({FAILED_WHERE})",
+                            (torrent_hash,))
+            else:
+                cur.execute(f"DELETE FROM pending_transfers WHERE {FAILED_WHERE}")
+            con.commit()
+            return cur.rowcount
+        except Exception as e:
+            logger.error(f"Failed to dismiss failed transfers: {e}")
             return 0
         finally:
             con.close()
@@ -330,6 +382,8 @@ def get_blueprint():
 #----------------------------------------------------------------------------#
 # Route Registration
 #----------------------------------------------------------------------------#
+INFOHASH = re.compile(r'[0-9a-fA-F]{40}')
+
 def _register_routes(bp):
     """Register all routes on the blueprint"""
     
@@ -345,13 +399,57 @@ def _register_routes(bp):
         unsat_limit = mam_stats.get('unsat', {}).get('limit', 100)
         alert_level = calculate_alert_level(unsat_count, unsat_limit)
         
+        failed_imports = get_pending_db().get_failed_transfers()
+        for transfer in failed_imports:
+            failed_at = transfer.get('last_checked') or transfer.get('added_at')
+            transfer['failed_at_formatted'] = datetime.fromtimestamp(failed_at).strftime('%Y-%m-%d %H:%M') if failed_at else ''
+
         return render_template(
             'torrent_stats.html',
             mam_stats=mam_stats,
             local_download_count=local_count,
             alert_level=alert_level,
+            failed_imports=failed_imports,
+            can_manage_imports=current_user.role == 'admin',
             welcome_message=get_random_welcome_message()
         )
+
+    @bp.route('/stats/failed-imports/<torrent_hash>/retry', methods=['POST'])
+    @login_required
+    @admin_required
+    def retry_failed_import(torrent_hash):
+        """Puts a failed import back in the queue"""
+        if not INFOHASH.fullmatch(torrent_hash):
+            flash('That isn\'t a valid torrent hash.', 'danger')
+        elif get_pending_db().retry_failed(torrent_hash):
+            from download_clients import ensure_transfer_monitor_running
+            ensure_transfer_monitor_running()
+            flash('Queued again. The transfer monitor will try it on its next check.', 'success')
+        else:
+            flash('That import isn\'t in the failed list any more.', 'warning')
+        return redirect(url_for('torrent_stats.render_stats_page', _anchor='failed-imports'))
+
+    @bp.route('/stats/failed-imports/<torrent_hash>/dismiss', methods=['POST'])
+    @login_required
+    @admin_required
+    def dismiss_failed_import(torrent_hash):
+        """Removes one failed import from the queue"""
+        if not INFOHASH.fullmatch(torrent_hash):
+            flash('That isn\'t a valid torrent hash.', 'danger')
+        elif get_pending_db().dismiss_failed(torrent_hash):
+            flash('Dismissed.', 'success')
+        else:
+            flash('That import isn\'t in the failed list any more.', 'warning')
+        return redirect(url_for('torrent_stats.render_stats_page', _anchor='failed-imports'))
+
+    @bp.route('/stats/failed-imports/dismiss-all', methods=['POST'])
+    @login_required
+    @admin_required
+    def dismiss_all_failed_imports():
+        """Clears every failed import"""
+        removed = get_pending_db().dismiss_failed()
+        flash(f'Dismissed {removed} failed import{"" if removed == 1 else "s"}.', 'success')
+        return redirect(url_for('torrent_stats.render_stats_page'))
     
     @bp.route('/api/stats/mam')
     @require_api_key_or_login
@@ -405,7 +503,7 @@ def _register_routes(bp):
             pending_db = get_pending_db()
             failed_count = pending_db.get_failed_count()
             
-            return jsonify({'failed_count': failed_count})
+            return jsonify({'failed_count': failed_count, 'latest_failed_at': pending_db.get_latest_failure_at()})
         except Exception as e:
             logger.error(f"Error fetching failed imports count: {e}")
             return jsonify({'failed_count': 0})
