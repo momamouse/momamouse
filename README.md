@@ -40,6 +40,7 @@
 - **REST API** with per-user API keys, so other apps can search and request books through Momamouse
 - **Telegram alerts** when something needs your attention
 - Light & dark themes, multiple users with admin & user roles, installable as a PWA
+- Compliant with MAM's newest rules, at no point during this project's creation was MAM site data provided to AI/LLMs & every line of it has been carefully reviewed by humans to ensure that the service is as gentle to MAM as possible ❤️
 
 ### Search & download
 
