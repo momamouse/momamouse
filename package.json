@@ -12,7 +12,7 @@
     "tailwindcss"
   ],
   "author": "momamouse",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.10",
     "@tailwindcss/postcss": "^4.0.17",

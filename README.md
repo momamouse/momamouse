@@ -20,6 +20,7 @@
   <a href="https://github.com/momamouse/momamouse/releases/latest"><img src="https://img.shields.io/github/v/release/momamouse/momamouse?color=03543F&label=release" alt="Latest release"></a>
   <a href="https://github.com/momamouse/momamouse/actions/workflows/docker.yml"><img src="https://github.com/momamouse/momamouse/actions/workflows/docker.yml/badge.svg" alt="Docker image"></a>
   <a href="https://github.com/momamouse/momamouse/pkgs/container/momamouse"><img src="https://img.shields.io/badge/ghcr.io-momamouse%2Fmomamouse-03543F?logo=docker&logoColor=white" alt="ghcr.io/momamouse/momamouse"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-03543F" alt="License: AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -173,5 +174,13 @@ To build the image yourself instead of pulling it: `docker build -t momamouse .`
 Momamouse caches searches & stats and spaces out its requests so it doesn't hammer the site. Please keep it that way if you change anything. Follow MAM's rules on automation, and use it on your own account only.
 
 Momamouse isn't affiliated with or endorsed by MyAnonamouse.
+
+## Contributing & security
+
+Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Momamouse is free software under the [GNU Affero General Public License v3.0](LICENSE). You can use, change and share it. If you run a modified version for other people, including as a web service, you have to make your changes available under the same licence.
 
 <sub>The screenshots use made-up demo data.</sub>

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://momamouse.mom/start/install/
+    about: Setup guides, settings, the seedbox pinger and the API.
+  - name: Report a security problem
+    url: https://github.com/momamouse/momamouse/security/advisories/new
+    about: Please report vulnerabilities privately, not as an issue.

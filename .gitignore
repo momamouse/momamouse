@@ -35,3 +35,6 @@ pre-release-todo-list.md
 # Website build output
 site/dist/
 site/.astro/
+
+# Local development config (see CONTRIBUTING.md)
+dev-config/

@@ -1,0 +1,100 @@
+name: Bug report
+description: Something isn't working as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ⚠️ Remove your secrets before posting
+        Logs and screenshots can contain your **`mam_id`**, cookies, API keys, your download client's password or the push secret. Anyone with your `mam_id` can use your MAM account. Replace them with `xxx` before you post.
+
+        Please don't post real MAM data either (torrent listings, descriptions, your stats). Describe it or use made-up values.
+
+        Found a security problem? Don't open an issue, see [SECURITY.md](https://github.com/momamouse/momamouse/blob/main/SECURITY.md).
+
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Secrets removed
+      options:
+        - label: I've removed my `mam_id`, cookies, API keys and passwords from everything below
+          required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The image tag you run, e.g. `1.2.3`, `latest` or `dev`. With `latest` or `dev`, roughly when you last pulled it.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Momamouse?
+      options:
+        - Docker (ghcr.io image)
+        - Docker (built myself)
+        - From source
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Download client
+      options:
+        - qBittorrent
+        - Transmission
+        - Deluge
+        - rTorrent
+        - Not relevant
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: features
+    attributes:
+      label: Which parts are involved?
+      options:
+        - label: Search & downloads
+        - label: Seedbox pinger / MAM session
+        - label: Stats
+        - label: Bonus store
+        - label: Library Import (folder)
+        - label: Library Import (HTTP push)
+        - label: API
+        - label: Telegram alerts
+
+  - type: textarea
+    id: network
+    attributes:
+      label: Network setup
+      description: VPN (e.g. Gluetun), reverse proxy, anything unusual. No IP addresses needed.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        From `docker logs momamouse` or `/config/app.log`, ideally with Log Level set to `debug` in Settings → General. **Check again for secrets.**
+      render: shell

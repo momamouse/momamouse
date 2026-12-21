@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest something new or a change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the problem or the thing you're trying to do, not just the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Momamouse help?
+      description: Your idea for how it could work.
+
+  - type: textarea
+    id: mam
+    attributes:
+      label: Requests to MAM
+      description: Would this need extra requests to MAM? Roughly how often? Momamouse keeps traffic to MAM low so accounts don't get flagged.
+
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: Alternatives you've tried, other tools that do this, mockups.
