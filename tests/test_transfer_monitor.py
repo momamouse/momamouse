@@ -1,5 +1,5 @@
 """Tests for picking & copying the file to import"""
-import json
+
 import os
 
 import pytest
@@ -60,55 +60,13 @@ def test_multi_part_m4b_fails(tmp_path):
 TRANSFER = {"torrent_hash": "ab" * 20, "client_ref": "req-1", "mam_torrent_id": "123"}
 
 
-def test_copy_writes_manifest_and_keeps_source(tmp_path):
+def test_copy_keeps_source_and_writes_nothing_else(tmp_path):
     src = make(tmp_path / "torrents" / "Book" / "Book.epub", 100)
     ingest = tmp_path / "ingest"
     final = monitor.copy_to_ingest(src, str(ingest), TRANSFER)
 
     assert final == str(ingest / "Book.epub")
     assert os.path.exists(src), "source must stay so the torrent keeps seeding"
-    assert sorted(os.listdir(ingest)) == ["Book.epub", "Book.epub.momamouse.json"]
-    with open(final + ".momamouse.json") as f:
-        assert json.load(f) == {"action": "import", "client_ref": "req-1"}
-
-
-def test_manifest_suffix_comes_from_settings(tmp_path):
-    src = make(tmp_path / "Book.epub")
-    ingest = tmp_path / "ingest"
-    final = monitor.copy_to_ingest(src, str(ingest), TRANSFER, ".custom.json")
-    assert sorted(os.listdir(ingest)) == ["Book.epub", "Book.epub.custom.json"]
-    assert os.path.exists(final + ".custom.json")
-
-
-@pytest.mark.parametrize("suffix", ["", None, "/../escape.json", "\\..\\x.json"])
-def test_bad_manifest_suffix_falls_back_to_default(tmp_path, suffix):
-    src = make(tmp_path / "Book.epub")
-    ingest = tmp_path / "ingest"
-    monitor.copy_to_ingest(src, str(ingest), TRANSFER, suffix)
-    assert sorted(os.listdir(ingest)) == ["Book.epub", "Book.epub.momamouse.json"]
-    assert not os.path.exists(tmp_path / "escape.json")
-
-
-def test_manifest_written_before_the_rename(tmp_path, monkeypatch):
-    src = make(tmp_path / "Book.epub")
-    ingest = tmp_path / "ingest"
-    seen = {}
-    real_replace = os.replace
-
-    def spy(a, b):
-        if b == str(ingest / "Book.epub"):
-            seen["manifest_existed"] = os.path.exists(b + ".momamouse.json")
-        real_replace(a, b)
-
-    monkeypatch.setattr(monitor.os, "replace", spy)
-    monitor.copy_to_ingest(src, str(ingest), TRANSFER)
-    assert seen == {"manifest_existed": True}
-
-
-def test_no_manifest_without_client_ref(tmp_path):
-    src = make(tmp_path / "Book.epub")
-    ingest = tmp_path / "ingest"
-    monitor.copy_to_ingest(src, str(ingest), {"torrent_hash": "cd" * 20, "client_ref": None})
     assert os.listdir(ingest) == ["Book.epub"]
 
 

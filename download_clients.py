@@ -969,6 +969,23 @@ def plan_download(tid, dl, use_fl_wedge: bool, freeleech_only: bool, row: dict |
     return {"free": True if use_wedge else free, "vip": vip, "use_wedge": use_wedge}
 
 
+def wake_transfer_monitor(pid: int) -> None:
+    """Asks an idle monitor to check the queue now, only if the PID really is the monitor"""
+    import os
+    import signal
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            cmdline = f.read()
+    except OSError:
+        return
+    if b"transfer_monitor" not in cmdline:
+        return
+    try:
+        os.kill(pid, signal.SIGUSR1)
+    except OSError as e:
+        logger.debug(f"Could not wake the transfer monitor: {e}")
+
+
 def ensure_transfer_monitor_running() -> None:
     """Starts the transfer monitor if it isn't running"""
     import subprocess
@@ -981,6 +998,7 @@ def ensure_transfer_monitor_running() -> None:
                 pid = int(f.read().strip())
             os.kill(pid, 0)  # Check if process exists
             logger.debug(f"Transfer monitor already running (PID: {pid})")
+            wake_transfer_monitor(pid)
             return
         except (OSError, ValueError):
             crashed = True
@@ -1209,6 +1227,8 @@ def library_status(status: Dict[str, Any]) -> Dict[str, Any]:
         "progress": progress,
         "eta_seconds": status.get('eta_seconds'),
         "error": status.get('error'),
+        # names in the import folder, which can differ from the torrent's
+        "files": list(status.get('transferred_files') or []) if state in ('delivered', 'done') else [],
     }
 
 #----------------------------------------------------------------------------#

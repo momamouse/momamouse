@@ -21,6 +21,6 @@ Only the latest release gets security fixes. The `dev` image is built from `main
 
 - The Momamouse web app and API
 - The Docker image published at `ghcr.io/momamouse/momamouse`
-- The transfer monitor and the push protocol (signatures, delivery)
+- The transfer monitor and the Library API
 
 Out of scope: MyAnonamouse itself, your download client, your library app, and setups that expose Momamouse to the internet without a login in front of it. Momamouse is meant to run on your LAN or behind a VPN or an authenticating proxy.

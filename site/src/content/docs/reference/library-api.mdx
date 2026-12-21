@@ -7,15 +7,14 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-This page is for people adding Momamouse support to a library app. The Library API is a small, versioned contract:
+This page is for people adding Momamouse support to a library app. The Library API is a small, versioned contract, and your app does all the calling, the same way the *arr apps connect to each other:
 
-- **Pull:** your app searches, requests books and asks for their status.
-- **Push** (optional): Momamouse tells your app about every status change and can upload the finished book.
-- **Folder:** or, without push, Momamouse drops the book into a shared folder with a small manifest beside it.
+- your app searches, requests books and asks for their status
+- Momamouse downloads the book and copies it into the import folder it shares with your app
 
-Nothing in it is specific to one library app: there are no fixed paths on your side and no app names in headers or fields.
+Momamouse never calls your app, so there's nothing to set up on Momamouse's side beyond [Library Import](/guides/library-import/) and an API key.
 
-## Pull
+## Connecting
 
 The admin pastes Momamouse's base URL into your app, for example `http://momamouse:5000/api/library/v1`, plus an [API key](/reference/api/#authentication) sent as `X-API-Key`. Every path below is relative to that base.
 
@@ -102,7 +101,7 @@ Pages hold up to 100 items. `series` is `{ "name", "index" }` or `null`. Badge t
 }
 ```
 
-`id` is a search item's `id`. `client_ref` is your own reference for this request, up to 128 characters, and is required: it's how you ask for the status and how pushed events and files find their way back. The answer is `202`:
+`id` is a search item's `id`. `client_ref` is your own reference for this request, up to 128 characters, and is required: it's how you ask for the status. The answer is `202`:
 
 ```json
 { "remote_id": "0123456789abcdef0123456789abcdef01234567", "duplicate": false, "message": "Torrent added" }
@@ -115,7 +114,7 @@ Pages hold up to 100 items. `series` is `{ "name", "index" }` or `null`. Badge t
 `GET <base>/requests/<client_ref>`
 
 ```json
-{ "state": "downloading", "progress": 0.42, "eta_seconds": 310, "error": null, "remote_id": "0123…" }
+{ "state": "delivered", "progress": 1, "eta_seconds": 0, "error": null, "files": ["Pride and Prejudice.epub"], "remote_id": "0123…" }
 ```
 
 | State | Means |
@@ -124,104 +123,19 @@ Pages hold up to 100 items. `series` is `{ "name", "index" }` or `null`. Badge t
 | `downloading` | Downloading; `progress` goes from 0 to 1 |
 | `paused` | Paused in the download client |
 | `transferring` | Downloaded, Momamouse is handing the book over |
-| `delivered` | The book is in the import folder or was uploaded to your app |
+| `delivered` | The book is in the import folder; `files` has its name |
 | `done` | Downloaded, and Library Import is off so nothing is handed over |
 | `failed` | Gave up; `error` says why |
 
 `404` means Momamouse doesn't know the `client_ref`.
 
-## Push
+`files` lists the names of the files Momamouse copied into the import folder for this request, once the state is `delivered`; until then it's empty. Use it to match the new file in the folder to the request. If a file with the same name is already in the folder, Momamouse adds a short part of the torrent hash to the new name, and `files` has the name it actually used.
 
-With an **Events URL**, a **Deliver URL** and a **Shared Secret** set in Momamouse's Library Import settings, Momamouse calls your app instead of waiting to be asked. Your app picks both URLs and shows them to the admin ready to copy; Momamouse uses them exactly as given. The timeout is 5 seconds.
+Polling every few seconds is fine: status calls only ask your download client, never MAM. Momamouse checks pending downloads every 5 seconds and starts checking as soon as a request comes in.
 
-Only requests with a `client_ref` get events or HTTP delivery.
+## Files
 
-### Events
-
-```http
-POST <events url>
-Content-Type: application/json
-X-Timestamp: 1766325600
-X-Signature: sha256=…
-```
-
-```json
-{
-  "event": "request.status",
-  "client_ref": "your-reference",
-  "remote_id": "0123456789abcdef0123456789abcdef01234567",
-  "status": { "state": "downloading", "progress": 0.42, "eta_seconds": 310, "error": null }
-}
-```
-
-`status` is the same as [Status](#status) returns. An event is sent when the state changes, and while downloading at most every 10 seconds and only after at least 5% progress. Events aren't retried: if one is missed, the next one carries the full status, and your app can always ask for it.
-
-**Send test event** in Settings sends `{"event": "ping"}`. Answer any event with a `2xx`, and ignore event names you don't know.
-
-The signature is:
-
-```
-sha256=HMAC_SHA256(secret, "<timestamp>." + raw_body) as hex
-```
-
-Use the raw request body exactly as received, before parsing the JSON.
-
-### Deliveries
-
-Used when **Delivery Method** is `http`.
-
-```http
-POST <deliver url>
-Content-Type: application/octet-stream
-Content-Length: 512000
-X-Client-Ref: your-reference
-X-Filename: Pride%20and%20Prejudice.epub
-X-Remote-Id: 0123456789abcdef0123456789abcdef01234567
-X-Timestamp: 1766325600
-X-Signature: sha256=…
-```
-
-The body is the book file itself, streamed. `X-Filename` is URL-encoded. The signature is:
-
-```
-sha256=HMAC_SHA256(secret, "<timestamp>.<client_ref>.<filename header>.<content length>") as hex
-```
-
-`<filename header>` is the `X-Filename` value exactly as sent. The body isn't part of the signature, so the file can be streamed straight to disk.
-
-| Answer | Momamouse treats it as |
-| --- | --- |
-| `202` | Accepted, delivered |
-| `409` | Already have it, delivered |
-| other `4xx` | Failed, not retried |
-| `5xx`, timeouts, network errors | Retried, up to 3 attempts |
-
-### Checking signatures
-
-Reject anything where the signature doesn't match (compare in constant time) or the timestamp is more than 5 minutes away from your clock.
-
-```python title="Python"
-import hashlib, hmac, time
-
-def valid(secret: str, timestamp: str, message: bytes, signature: str, max_skew: int = 300) -> bool:
-    if abs(time.time() - int(timestamp)) > max_skew:
-        return False
-    expected = "sha256=" + hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature)
-
-# events:     message = f"{timestamp}.".encode() + raw_body
-# deliveries: message = f"{timestamp}.{client_ref}.{filename_header}.{content_length}".encode()
-```
-
-## Folder delivery
-
-Without push, Momamouse copies the book into the import folder your app watches. For requests with a `client_ref` it first writes a manifest beside the book:
-
-```json title="Pride and Prejudice.epub.momamouse.json"
-{ "action": "import", "client_ref": "your-reference" }
-```
-
-The file ending is the **Manifest File Suffix** setting, so the admin can set it to whatever your app looks for. The book is written under a temporary `.part` name and renamed once complete, after the manifest exists.
+Momamouse copies each finished book into the import folder under a temporary `.part` name and renames it once it's complete, so your app never picks up half a book. It writes nothing else into the folder.
 
 <Aside type="tip">
 The older [`/api/search` and `/api/torrents`](/reference/api/) endpoints are still there for scripts that want MAM's own fields. Library apps should use this API: it's versioned and stays the same if Momamouse's MAM endpoints change.

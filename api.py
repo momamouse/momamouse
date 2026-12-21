@@ -953,8 +953,7 @@ def api_docs():
                         'author': 'str (optional)',
                         'format': 'str (optional)',
                         'size_bytes': 'int (optional)',
-                        'client_ref': 'str <= 128 chars (optional) - caller\'s reference, echoed in the import manifest and pushed events. '
-                                      'Library apps should use /api/library/v1 instead',
+                        'client_ref': 'str <= 128 chars (optional) - caller\'s reference. Library apps should use /api/library/v1 instead',
                         'requested_by': 'str <= 128 chars (optional)',
                         'use_fl_wedge': 'bool (optional) - spend a freeleech wedge unless already free; needs mam_torrent_id',
                         'freeleech_only': 'bool (optional) - refuse torrents that are not (known to be) freeleech'
@@ -1013,7 +1012,7 @@ def api_docs():
                     'path': '/api/library/v1/requests/<client_ref>',
                     'method': 'GET',
                     'description': 'Library API: queued|downloading|paused|transferring|delivered|done|failed, '
-                                   'with progress, eta_seconds & error. 404 when unknown',
+                                   'with progress, eta_seconds, error & files (names in the import folder). 404 when unknown',
                     'auth_required': True
                 }
             ]

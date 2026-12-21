@@ -229,7 +229,7 @@ def test_request_status_states(client, info, expected):
         FakeClient.info[HASH.lower()] = dict(info, size_bytes=1, name="Book")
         FakeClient.info[HASH] = FakeClient.info[HASH.lower()]
     code, body = status(client)
-    assert code == 200 and body["data"] == dict(expected, remote_id=HASH)
+    assert code == 200 and body["data"] == dict(expected, remote_id=HASH, files=[])
 
 
 def test_delivered_failed_and_done(client):
@@ -237,11 +237,11 @@ def test_delivered_failed_and_done(client):
     requested(client)
     monitor.PENDING_DB = torrent_stats.PendingTransfersDB.DB
     monitor.mark_transferred(HASH.upper(), ["Book.epub"])
-    assert status(client)[1]["data"]["state"] == "delivered"
-    assert status(client)[1]["data"]["progress"] == 1.0
+    delivered = status(client)[1]["data"]
+    assert delivered["state"] == "delivered" and delivered["progress"] == 1.0 and delivered["files"] == ["Book.epub"]
     monitor.mark_failed(HASH.upper(), "No supported book file")
     assert status(client)[1]["data"] == {"state": "failed", "progress": None, "eta_seconds": None,
-                                         "error": "No supported book file", "remote_id": HASH}
+                                         "error": "No supported book file", "remote_id": HASH, "files": []}
 
 
 def test_done_when_nothing_is_imported(client, monkeypatch):

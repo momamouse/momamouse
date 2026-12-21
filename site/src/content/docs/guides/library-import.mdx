@@ -5,19 +5,19 @@ sidebar:
   order: 4
 ---
 
-import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Steps } from '@astrojs/starlight/components';
 
-Library Import watches your download client and, when a book finishes, hands the book file to your library app: anything that watches an import folder, or accepts uploads over HTTP.
+Library Import watches your download client and, when a book finishes, copies the book file into a folder your library app watches.
 
 ## How it works
 
 <Steps>
 
-1. A background transfer monitor checks your download client every 30 seconds for finished torrents in the **Client Category** set under Download Client.
+1. A background transfer monitor checks your download client for finished torrents in the **Client Category** set under Download Client: every 5 seconds while something is downloading, and straight away when a new request comes in.
 2. It picks the book out of the torrent:
    - **Ebooks**: the largest file of the first format found, in this order: `epub`, `azw3`, `mobi`, `pdf`, `fb2`, `cbz`, `cbr`.
    - **Audiobooks**: a single `m4b`, `m4a` or `mp4` file. Audiobooks split into several files are skipped with a clear error.
-3. It delivers the file, by folder or over HTTP.
+3. It copies the file into the import folder.
 4. If a transfer fails it's retried, up to 3 attempts. After that it's marked failed and a banner tells you which books need attention.
 
 </Steps>
@@ -26,12 +26,9 @@ Library Import watches your download client and, when a book finishes, hands the
 Set your download client to create a subfolder for each torrent, so the monitor can tell which files belong to which book.
 </Aside>
 
-## Delivery methods
+## The import folder
 
-<Tabs>
-<TabItem label="Folder (default)">
-
-Momamouse copies each book into the import folder, which both Momamouse and your library app can see. Files are written under a temporary `.part` name and renamed when complete, so your library app never picks up half a book.
+Momamouse copies each book into the import folder, which both Momamouse and your library app can see. Files are written under a temporary `.part` name and renamed when complete, so your library app never picks up half a book. Nothing else is written into the folder.
 
 ```yaml title="docker-compose.yml"
 services:
@@ -43,32 +40,11 @@ services:
 
 Set **Import Folder Path** to `/data/import` (the default) and mount the same host folder into your library app.
 
-When the download was requested [through the API](/reference/library-api/#request) with a `client_ref`, Momamouse also writes a small manifest next to the book so the library app can match it back to the request:
+If a file with the same name is already in the folder, the new one gets a short part of the torrent hash added to its name, so nothing is overwritten.
 
-```json title="My Book.epub.momamouse.json"
-{ "action": "import", "client_ref": "your-reference" }
-```
+## Library apps
 
-The file ending is the **Manifest File Suffix** setting, so it can match whatever your library app looks for.
-
-</TabItem>
-<TabItem label="HTTP">
-
-Momamouse uploads the book straight to your library app, so the two containers don't need a shared folder. Set **Delivery Method** to `http` and fill in:
-
-- **Deliver URL**: the full upload URL your library app shows you, as Momamouse reaches it
-- **Shared Secret**: the same secret as set in your library app
-
-Every upload is signed with the secret. HTTP delivery is only used for downloads requested through the API with a `client_ref`; anything else still goes to the import folder.
-
-See the [Library API](/reference/library-api/#deliveries) for what your library app needs to accept.
-
-</TabItem>
-</Tabs>
-
-## Status events
-
-With an **Events URL** and secret set, Momamouse also sends a signed event to your library app whenever a download requested through the API changes state (queued, downloading, paused, transferring, delivered, done, failed) or makes progress. Your app can show live progress without polling. **Send test event** on the Library Import tab checks the connection.
+A library app can search MAM, request books and follow them until they land in the import folder through the [Library API](/reference/library-api/). The app does all the calling: give it Momamouse's address and an API key, and it can match each new file in the folder to the request it made.
 
 ## Keep Monitor Running
 

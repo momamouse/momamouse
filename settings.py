@@ -230,7 +230,7 @@ def update_settings():
         # Only save mam_id if it was actually changed, MAM may have rotated it since the page loaded
         if (request.form.get('mam_id') or '') == (request.form.get('mam_id_rendered') or ''):
             new_settings['mam_id'] = sdb.get_settings('app').get('mam_id')
-        logger.debug({k: v for k, v in new_settings.items() if k not in ('client_password', 'mam_id', 'telegram_bot_token', 'push_secret')})
+        logger.debug({k: v for k, v in new_settings.items() if k not in ('client_password', 'mam_id', 'telegram_bot_token')})
         
         # Check if Library Import is being enabled
         if new_settings.get('import_enabled'):
@@ -310,26 +310,9 @@ def test_telegram():
         return _test_reply(True, 'Test message sent to Telegram. Remember to save your settings.')
     return _test_reply(False, f'Telegram test failed: {error}')
 
-@settings.route('/settings/test-push', methods=["POST"])
-@login_required
-@admin_required
-def test_http_push():
-    """Sends a test ping to the events URL with the values in the form"""
-    import http_push
-    saved = SettingsDB().get_settings('app')
-    push_settings = {
-        'push_events_url': request.form.get('push_events_url') or saved.get('push_events_url') or '',
-        'push_secret': request.form.get('push_secret') or saved.get('push_secret') or '',
-    }
-    ok, message = http_push.send_ping(push_settings)
-    if ok:
-        return _test_reply(True, 'The library app received the test event. Remember to save your settings.')
-    return _test_reply(False, f'Test event failed: {message}')
-
 # Kept when applying default settings
 SETTINGS_KEPT_ON_RESET = ('mam_id', 'client_type', 'client_host', 'client_port', 'client_username', 'client_password', 'client_path',
-                          'telegram_bot_token', 'telegram_chat_id', 'push_events_url', 'push_deliver_url',
-                          'push_secret')
+                          'telegram_bot_token', 'telegram_chat_id')
 
 @settings.route('/apply-default-settings', methods=["POST"])
 @login_required

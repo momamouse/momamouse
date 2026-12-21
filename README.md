@@ -37,7 +37,7 @@
 - **Dynamic seedbox IP** pinger that keeps MAM up to date when your IP changes (works through a VPN like Gluetun), with a setup & troubleshooting guide built in
 - **Stats** for upload, download, ratio & bonus points, with charts and CSV export
 - **Bonus store automation** to keep VIP topped up and spend surplus points on upload credit, with a reserve and a daily cap
-- **Library Import** copies finished books into your library app's import folder, or pushes them over HTTP
+- **Library Import** copies finished books into your library app's import folder
 - **REST API** with per-user API keys, so other apps can search and request books through Momamouse
 - **Telegram alerts** when something needs your attention
 - Light & dark themes, multiple users with admin & user roles, installable as a PWA
@@ -135,12 +135,9 @@ Everything else is set on the Settings page.
 
 ## Library Import
 
-When a book requested through Momamouse finishes downloading, the transfer monitor picks the book file out of the torrent and hands it to your library app. There are two ways to do this:
+When a book requested through Momamouse finishes downloading, the transfer monitor picks the book file out of the torrent and copies it into `/data/import`, a folder your library app watches.
 
-- **folder**: copy it into `/data/import`. API requests also get a small JSON manifest next to the book (the suffix is configurable) so the library app can match it back to the request.
-- **http**: upload it to your library app's Deliver URL. Uploads are signed with HMAC-SHA256 using the shared secret, so nothing needs to share a folder.
-
-Library apps can search, request and follow downloads through the versioned [Library API](https://momamouse.mom/reference/library-api/) at `/api/library/v1`. Anything requested with a `client_ref` also gets signed status events posted to the app's Events URL as it downloads, so it can show progress.
+Library apps can search, request and follow downloads through the versioned [Library API](https://momamouse.mom/reference/library-api/) at `/api/library/v1`. The app does all the calling with an API key, and the status of each request includes the file name it got in the import folder.
 
 ## API
 

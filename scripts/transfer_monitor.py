@@ -5,8 +5,8 @@ for completion and copies them to the import folder.
 
 This script:
 1. Checks pending_transfers table for torrents waiting for completion
-2. Polls download client API every 10 seconds for those specific torrents
-3. Copies one book file per completed torrent to the import folder (or pushes it to the library app over HTTP)
+2. Polls the download client every 5 seconds for those specific torrents, and straight away when the app sends SIGUSR1
+3. Copies one book file per completed torrent to the import folder
 4. Marks the transfer as done, the torrent keeps seeding
 5. Exits when no pending transfers remain
 
@@ -36,7 +36,6 @@ os.environ.setdefault("MOMAMOUSE_LOG_FILE", os.path.join(os.getenv('CONFIG_DIR',
 
 from logger import setup_logger
 from settings import SettingsDB
-import http_push
 
 logger = setup_logger(__name__)
 
@@ -44,7 +43,7 @@ logger = setup_logger(__name__)
 # Configuration
 #----------------------------------------------------------------------------#
 
-CHECK_INTERVAL = 10  # seconds between completion checks
+CHECK_INTERVAL = 5  # seconds between completion checks while something is pending
 MAX_RETRIES = 3  # maximum retry attempts before marking as failed
 IDLE_SLEEP_INTERVAL = 60  # seconds to sleep when queue is empty (keep-alive mode)
 PID_FILE = "/tmp/transfer_monitor.pid"
@@ -52,7 +51,6 @@ PENDING_DB = os.path.join(os.getenv('CONFIG_DIR', '/config'), 'pending_transfers
 PENDING_SCHEMA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                               'db_schemas', 'pending_transfers_schema.sql')
 
-DEFAULT_MANIFEST_SUFFIX = '.momamouse.json'
 
 # One file per torrent gets imported, picked in this order
 EBOOK_EXTENSIONS = ['epub', 'azw3', 'mobi', 'pdf', 'fb2', 'cbz', 'cbr']
@@ -107,8 +105,28 @@ def signal_handler(signum, frame):
     shutdown_requested = True
     print("[INFO] Shutdown signal received, finishing current operation and exiting...", flush=True)
 
+wake_requested = False
+
+def wake_handler(signum, frame):
+    """The app sends SIGUSR1 when it queues something, so an idle monitor doesn't wait out its sleep"""
+    global wake_requested
+    wake_requested = True
+
 signal.signal(signal.SIGTERM, signal_handler)
 signal.signal(signal.SIGINT, signal_handler)
+signal.signal(signal.SIGUSR1, wake_handler)
+
+
+def nap(seconds: float) -> None:
+    """Sleeps until the time is up, a wake-up arrives or shutdown is requested"""
+    global wake_requested
+    wake_requested = False
+    deadline = time.monotonic() + seconds
+    for _ in range(int(seconds * 2) + 1):
+        if shutdown_requested or wake_requested or time.monotonic() >= deadline:
+            break
+        time.sleep(0.5)
+    wake_requested = False
 
 #----------------------------------------------------------------------------#
 # Download Client Wrappers
@@ -586,20 +604,7 @@ def _free_destination(ingest_path: str, filename: str, torrent_hash: str) -> str
     return os.path.join(ingest_path, f"{stem} ({torrent_hash[:8]}){ext}")
 
 
-def write_manifest(final_path: str, transfer: Dict, suffix: str = DEFAULT_MANIFEST_SUFFIX) -> str:
-    """Writes the manifest file next to the book"""
-    manifest = {"action": "import", "client_ref": transfer.get('client_ref')}
-    if not suffix or '/' in suffix or '\\' in suffix:
-        suffix = DEFAULT_MANIFEST_SUFFIX
-    manifest_path = final_path + suffix
-    tmp = manifest_path + '.part'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(manifest, f)
-    os.replace(tmp, manifest_path)
-    return manifest_path
-
-
-def copy_to_ingest(source_file: str, ingest_path: str, transfer: Dict, manifest_suffix: str = DEFAULT_MANIFEST_SUFFIX) -> str:
+def copy_to_ingest(source_file: str, ingest_path: str, transfer: Dict) -> str:
     """Copies one book file into the import folder"""
     if shutdown_requested:
         raise InterruptedError("Shutdown requested, aborting copy operation")
@@ -610,8 +615,6 @@ def copy_to_ingest(source_file: str, ingest_path: str, transfer: Dict, manifest_
     print(f"[INFO] Copying: {source_file} -> {final_path}", flush=True)
     try:
         shutil.copy2(source_file, part_path)
-        if transfer.get('client_ref'):
-            write_manifest(final_path, transfer, manifest_suffix)
         os.replace(part_path, final_path)
     except BaseException:
         try:
@@ -622,72 +625,6 @@ def copy_to_ingest(source_file: str, ingest_path: str, transfer: Dict, manifest_
         raise
     print(f"[INFO] ✅ Copied: {os.path.basename(final_path)}", flush=True)
     return final_path
-
-#----------------------------------------------------------------------------#
-# HTTP Push
-#----------------------------------------------------------------------------#
-
-def torrent_status(torrent_hash: str) -> Dict:
-    """Same status as GET /api/library/v1/requests/<client_ref> returns"""
-    from download_clients import DownloadClient, combine_torrent_status, library_status
-    from torrent_stats import get_pending_db
-
-    info, client_error = None, None
-    try:
-        info = DownloadClient().get_torrent_info(torrent_hash)
-    except Exception as e:
-        client_error = f"Could not reach the download client: {e}"
-    return library_status(combine_torrent_status(info, get_pending_db().get_transfer(torrent_hash), client_error))
-
-
-class Pusher:
-    """Handles status events & HTTP delivery"""
-
-    def __init__(self):
-        self.app_settings: Dict = {}
-        self.tracker = http_push.StatusEventTracker(lambda payload: http_push.send_event(self.app_settings, payload))
-
-    def update_settings(self, app_settings: Dict) -> None:
-        self.app_settings = app_settings
-
-    @property
-    def events_enabled(self) -> bool:
-        return http_push.push_configured(self.app_settings)
-
-    def wants_http(self, transfer: Dict) -> bool:
-        return http_push.http_delivery(self.app_settings) and http_push.has_client_ref(transfer.get('client_ref'))
-
-    def report(self, transfer: Dict, force_state: Optional[str] = None) -> None:
-        """Sends a status event if the status changed enough"""
-        if not self.events_enabled or not http_push.has_client_ref(transfer.get('client_ref')):
-            return
-        torrent_hash = transfer['torrent_hash']
-        try:
-            status = torrent_status(torrent_hash)
-        except Exception as e:
-            print(f"[WARN] Could not build the status of {torrent_hash[:8]} to push: {e}", flush=True)
-            return
-        if force_state:
-            status = dict(status, state=force_state)
-        self.tracker.observe(torrent_hash, transfer.get('client_ref'), status)
-        if status.get('state') in ('delivered', 'done', 'failed'):
-            self.tracker.forget(torrent_hash)
-
-    def deliver(self, book_file: str, transfer: Dict) -> None:
-        """Streams the book to the library app & records the result"""
-        torrent_hash = transfer['torrent_hash']
-        self.report(transfer, force_state='transferring')  # already sent when the torrent completed
-        print(f"[INFO] Delivering over HTTP: {os.path.basename(book_file)}", flush=True)
-        result = http_push.deliver_file(self.app_settings, book_file, transfer)
-        if result.outcome == 'transferred':
-            print(f"[INFO] ✅ Delivered ({result.message}): {os.path.basename(book_file)}", flush=True)
-            mark_transferred(torrent_hash, [os.path.basename(book_file)])
-        elif result.outcome == 'failed':
-            mark_failed(torrent_hash, f"The library app refused the book: {result.message}")
-        else:
-            print(f"[ERROR] Delivery failed: {result.message}", flush=True)
-            increment_retry_count(torrent_hash, f"Delivery failed: {result.message}")
-        self.report(transfer)
 
 #----------------------------------------------------------------------------#
 # Main Monitor Loop
@@ -706,7 +643,7 @@ def monitor_loop():
         print(f"[WARN] Could not check the transfer queue's schema: {e}", flush=True)
     client = None
     client_settings = None
-    pusher = Pusher()
+    last_pending_count = None
     
     # Main loop
     while not shutdown_requested:
@@ -720,10 +657,8 @@ def monitor_loop():
                 print("[INFO] Library Import disabled, exiting", flush=True)
                 return
             
-            pusher.update_settings(app_settings)
             keep_alive = app_settings.get("import_monitor_keep_alive", True)
             ingest_path = app_settings.get("import_path", "/data/import")
-            manifest_suffix = app_settings.get("import_manifest_suffix") or DEFAULT_MANIFEST_SUFFIX
             client_type = new_client_settings.get("client_type", "qBittorrent")
             
             # (Re)create client wrapper on first run or when the download client settings change
@@ -737,7 +672,7 @@ def monitor_loop():
                     if not keep_alive:
                         return
                     client = None
-                    time.sleep(IDLE_SLEEP_INTERVAL)
+                    nap(IDLE_SLEEP_INTERVAL)
                     continue
             
             # Get pending transfers
@@ -745,14 +680,18 @@ def monitor_loop():
             
             if not pending:
                 if keep_alive:
-                    print(f"[INFO] No pending transfers, sleeping {IDLE_SLEEP_INTERVAL}s (keep-alive mode)", flush=True)
-                    time.sleep(IDLE_SLEEP_INTERVAL)
+                    if last_pending_count != 0:
+                        print(f"[INFO] No pending transfers, checking again every {IDLE_SLEEP_INTERVAL}s or when one is added", flush=True)
+                    last_pending_count = 0
+                    nap(IDLE_SLEEP_INTERVAL)
                     continue
                 else:
                     print("[INFO] No pending transfers, exiting", flush=True)
                     break
             
-            print(f"[INFO] Checking {len(pending)} pending transfer(s)", flush=True)
+            if len(pending) != last_pending_count:
+                print(f"[INFO] Checking {len(pending)} pending transfer(s) every {CHECK_INTERVAL}s", flush=True)
+            last_pending_count = len(pending)
             
             # Batch check completion status
             hashes = [t['torrent_hash'] for t in pending]
@@ -774,7 +713,6 @@ def monitor_loop():
                 
                 if is_complete:
                     print(f"[INFO] ✓ Torrent complete: {title}", flush=True)
-                    pusher.report(transfer, force_state='transferring')
                     
                     # Prefer the path reported by the client, fall back to searching /torrents by name
                     client_path = client['get_file_path'](torrent_hash)
@@ -787,49 +725,36 @@ def monitor_loop():
                     if not file_path:
                         print(f"[ERROR] Failed to locate files for {title} in /torrents (client path: {client_path})", flush=True)
                         increment_retry_count(torrent_hash, "Failed to locate files in /torrents")
-                        pusher.report(transfer)
                         continue
                     
                     try:
                         book_file = pick_book_file(file_path)
                     except UnsupportedTorrentError as e:
                         mark_failed(torrent_hash, str(e))
-                        pusher.report(transfer)
-                        continue
-
-                    if pusher.wants_http(transfer):
-                        if shutdown_requested:
-                            break
-                        pusher.deliver(book_file, transfer)
                         continue
 
                     # Copy to ingest folder
                     try:
-                        final_path = copy_to_ingest(book_file, ingest_path, transfer, manifest_suffix)
+                        final_path = copy_to_ingest(book_file, ingest_path, transfer)
                     except InterruptedError as e:
                         print(f"[INFO] {e}", flush=True)
                         break
                     except Exception as e:
                         print(f"[ERROR] Copy failed: {e}", flush=True)
                         increment_retry_count(torrent_hash, f"Copy failed: {e}")
-                        pusher.report(transfer)
                         continue
                     print(f"[INFO] 📚 Complete: {title}", flush=True)
                     mark_transferred(torrent_hash, [os.path.basename(final_path)])
-                    pusher.report(transfer)
-                else:
-                    print(f"[DEBUG] Still downloading: {title}", flush=True)
-                    pusher.report(transfer)
             
             # Sleep before next check
             if not shutdown_requested and get_pending_transfers():
-                time.sleep(CHECK_INTERVAL)
+                nap(CHECK_INTERVAL)
         
         except Exception as e:
             print(f"[ERROR] Error in monitor loop: {e}", flush=True)
             import traceback
             traceback.print_exc()
-            time.sleep(CHECK_INTERVAL)
+            nap(CHECK_INTERVAL)
     
     print("[INFO] === Transfer Monitor Stopped ===", flush=True)
 

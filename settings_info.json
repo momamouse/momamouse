@@ -246,45 +246,6 @@
         "label":"Keep Monitor Running",
         "desc":"<b>Enabled by default.</b> When enabled, the transfer monitor stays running as a persistent background service even when the queue is empty. It will sleep for 60 seconds between checks when idle.<br><br><b>Benefits:</b><ul class='list-disc ml-5 mt-2 space-y-1'><li>Always ready to process new downloads immediately</li><li>Single long-running process (simpler than spawn-on-demand)</li><li>Minimal resource usage when idle</li></ul><p class='mt-2'>If disabled, the monitor will exit when the queue is empty and restart automatically when new torrents are added.</p>"
     },
-    "import_delivery":{
-        "group":"Library Import",
-        "type":"dropdown",
-        "label":"Delivery Method",
-        "desc":"<b>folder</b> (default): copy each finished book into the shared ingest folder above. <b>http</b>: send it straight to your library app over HTTP (Deliver URL and shared secret below), so the two containers don't need a shared folder. HTTP delivery is only used for downloads requested through the API with a client_ref; anything else still goes to the folder.",
-        "multi":false,
-        "options":[
-            "folder",
-            "http"
-        ]
-    },
-    "import_manifest_suffix":{
-        "group":"Library Import",
-        "type":"text",
-        "label":"Manifest File Suffix",
-        "desc":"Ending of the small JSON file written next to each book in folder mode when the download was requested through the API with a client_ref. Your library app reads it to match the book to the request. <b>Default:</b> .momamouse.json",
-        "placeholder":".momamouse.json"
-    },
-    "push_events_url":{
-        "group":"Library Import",
-        "type":"text",
-        "label":"Events URL",
-        "desc":"Full URL your library app gives you for status events, as Momamouse reaches it, e.g. http://library:8083/api/v1/integrations/sources/1/events. With a shared secret set, Momamouse tells it about every status change of downloads requested with a client_ref, so it can show progress straight away. Leave blank to send no events.",
-        "placeholder":"http://library:8083/.../events"
-    },
-    "push_deliver_url":{
-        "group":"Library Import",
-        "type":"text",
-        "label":"Deliver URL",
-        "desc":"Full URL your library app gives you for receiving book files. Only used when the delivery method is <b>http</b>.",
-        "placeholder":"http://library:8083/.../deliver"
-    },
-    "push_secret":{
-        "group":"Library Import",
-        "type":"secret",
-        "label":"Shared Secret",
-        "desc":"The same secret as set in your library app. Momamouse signs every event and delivery with it, so the app only accepts messages from this Momamouse.",
-        "placeholder":"Paste the secret from your library app"
-    },
     "telegram_bot_token":{
         "group":"Notifications",
         "type":"secret",

@@ -46,7 +46,7 @@
     "Deluge": ["Uses the Label plugin, which must be turned on.", "Only one label per torrent, so only the category is applied."],
     "rTorrent": ["Uses custom fields.", "The category is stored in custom1, tags (comma-separated) in custom2."],
 } %}
-{% set mono_keys = ['mam_id', 'client_path', 'save_path', 'import_path', 'import_manifest_suffix', 'push_events_url', 'push_deliver_url', 'client_host', 'telegram_chat_id'] %}
+{% set mono_keys = ['mam_id', 'client_path', 'save_path', 'import_path', 'client_host', 'telegram_chat_id'] %}
 
 <form id="update_settings" action="{{ url_for('settings.update_settings') }}" method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -228,10 +228,6 @@
             <div id="import-monitor-status-panel" class="my-5 rounded-xl border border-mm-line bg-mm-inset p-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h3 class="text-base font-semibold">Transfer monitor</h3>
-                    <div class="flex items-center gap-3">
-                        <span data-test-result class="text-sm" role="status" aria-live="polite"></span>
-                        <button type="button" data-test-url="{{ url_for('settings.test_http_push') }}" class="btn btn-secondary">Send test event</button>
-                    </div>
                 </div>
                 <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {% for stat_id, stat_label in [('status', 'Status'), ('pid', 'PID'), ('uptime', 'Uptime'), ('pending', 'Pending'), ('failed', 'Failed')] %}

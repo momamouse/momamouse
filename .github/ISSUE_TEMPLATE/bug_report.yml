@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         ## ⚠️ Remove your secrets before posting
-        Logs and screenshots can contain your **`mam_id`**, cookies, API keys, your download client's password or the push secret. Anyone with your `mam_id` can use your MAM account. Replace them with `xxx` before you post.
+        Logs and screenshots can contain your **`mam_id`**, cookies, API keys or your download client's password. Anyone with your `mam_id` can use your MAM account. Replace them with `xxx` before you post.
 
         Please don't post real MAM data either (torrent listings, descriptions, your stats). Describe it or use made-up values.
 
@@ -80,8 +80,7 @@ body:
         - label: Seedbox pinger / MAM session
         - label: Stats
         - label: Bonus store
-        - label: Library Import (folder)
-        - label: Library Import (HTTP push)
+        - label: Library Import
         - label: API
         - label: Telegram alerts
 
