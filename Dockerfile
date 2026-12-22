@@ -21,10 +21,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Copy only requirements first to leverage Docker cache
 COPY requirements.txt .
-# Upgrade pip and install dependencies
+# Upgrade pip and install dependencies into /install, so the next stage copies them without naming the Python version
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir wheel && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # Copy application code (only for dependency context if required)
 COPY . .
@@ -59,8 +59,7 @@ RUN adduser --disabled-password --gecos "" appuser && \
     chown -R appuser:appuser /app /config
 
 # Copy only necessary files from build stage
-COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /install /usr/local
 
 # Copy the application code
 COPY --chown=appuser:appuser . .

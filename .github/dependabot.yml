@@ -30,6 +30,10 @@ updates:
     groups:
       styles:
         patterns: ["*"]
+    ignore:
+      # 5.0.0 ships HTML-escaped selectors in dist/flowbite.css that Tailwind can't parse
+      - dependency-name: flowbite
+        versions: ["5.0.0"]
 
   - package-ecosystem: npm
     directory: /site
