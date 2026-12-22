@@ -36,9 +36,7 @@
       })();
     </script>
     <link href="{{ url_for('static', filename='css/dist/output.css') }}" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}">
     <title>{% block title %}{% endblock %}</title>
     <script>
       // Set the theme before first paint to avoid a flash: a saved choice wins, otherwise follow the system
@@ -96,7 +94,6 @@
         {% block content %}{% endblock %}
     </div>
     <script src="{{ url_for('static', filename='js/flowbite.min.js') }}"></script>
-    <!-- <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script> -->
     <script src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
 </body>
 </html>

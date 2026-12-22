@@ -38,9 +38,7 @@
 
     <link href="{{ url_for('static', filename='css/dist/output.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/dist/datatables.css') }}" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/inter/inter.css') }}">
     <title>{% block title %}{% endblock %}</title>
     <script>
       // Set the theme before first paint to avoid a flash: a saved choice wins, otherwise follow the system
@@ -279,7 +277,7 @@
     </div>
 
     <script defer src="{{ url_for('static', filename='js/flowbite.min.js') }}"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/simple-datatables@9.0.3/dist/umd/simple-datatables.js" type="text/javascript"></script>
+    <script defer src="{{ url_for('static', filename='vendor/simple-datatables/simple-datatables.js') }}" type="text/javascript"></script>
     <!-- Chart.js will be loaded on-demand when graphs are shown -->
     
     <!-- External JavaScript modules -->
