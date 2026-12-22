@@ -1,6 +1,6 @@
 # Stage 1: Build stage
 # hadolint ignore=DL3018,DL3042
-FROM python:3.15.2-slim AS builder
+FROM python:3.15.3-slim AS builder
 
 # Set default TARGETARCH (overridden automatically by Buildx)
 ARG TARGETARCH=amd64
@@ -35,7 +35,7 @@ RUN apt-get purge -y build-essential gcc python3-dev libffi-dev libssl-dev libpq
     rm -rf /root/.cache /var/lib/apt/lists/* /tmp/*
 
 # Stage 2: Production stage
-FROM python:3.15.2-slim
+FROM python:3.15.3-slim
 
 WORKDIR /app
 
