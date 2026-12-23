@@ -164,3 +164,66 @@ def test_status_unknown_hash_404(client):
 
 def test_status_bad_hash_400(client):
     assert client.get("/api/torrents/not-a-hash").status_code == 400
+
+
+# Errors from the download client are logged, with dl hashes cut
+
+class BrokenClient(FakeClient):
+    def add_torrent(self, url):
+        try:
+            import a_module_missing_from_the_image  # noqa: F401
+        except Exception as e:
+            raise download_clients.TorrentClientError(f"qBittorrent error: {e}")
+
+
+class LeakyClient(FakeClient):
+    def add_torrent(self, url):
+        raise download_clients.TorrentClientError(
+            "Failed to download torrent file: HTTPSConnectionPool(host='www.myanonamouse.net', port=443): "
+            "Max retries exceeded with url: /tor/download.php/zq0cR_5w-AbCdEfGhIjKl,mn==?tid=1189351")
+
+
+def test_client_errors_are_logged_with_their_cause(client, monkeypatch, caplog):
+    monkeypatch.setattr(download_clients, "DownloadClient", BrokenClient)
+    r = client.post("/api/torrents/add", json={"mam_torrent_id": 42})
+    assert r.status_code == 502 and r.get_json()["code"] == "DOWNLOAD_CLIENT_ERROR"
+    line = next(rec for rec in caplog.records if "Download client error adding torrent" in rec.getMessage())
+    assert line.levelname == "ERROR"
+    text = line.getMessage()
+    assert "TorrentClientError: qBittorrent error: No module named 'a_module_missing_from_the_image'" in text
+    assert "← caused by ModuleNotFoundError" in text and "(at test_add_route.py:" in text
+
+
+def test_logged_client_errors_cut_dl_hashes(client, monkeypatch, caplog):
+    monkeypatch.setattr(download_clients, "DownloadClient", LeakyClient)
+    assert client.post("/api/torrents/add", json={"mam_torrent_id": 1189351}).status_code == 502
+    assert "zq0cR_5w-AbCdEfGhIjKl" not in caplog.text
+    assert "download.php/zq0cR_…?tid=1189351" in caplog.text
+
+
+def test_describe_error_follows_explicit_causes_only_once():
+    try:
+        try:
+            raise KeyError("inner")
+        except KeyError as inner:
+            raise ValueError("outer") from inner
+    except ValueError as e:
+        text = download_clients.describe_error(e)
+    assert text.startswith("ValueError: outer ← caused by KeyError: 'inner' (at test_add_route.py:")
+    plain = download_clients.describe_error(RuntimeError("no traceback"))
+    assert plain == "RuntimeError: no traceback"
+
+
+def test_failed_connection_tests_are_logged(client, monkeypatch, caplog):
+    class FailingTest:
+        def __init__(self, settings=None):
+            pass
+
+        def test_connection(self):
+            return {"success": False, "client": "qBittorrent",
+                    "message": "qBittorrent connection failed: No module named 'packaging'"}
+    monkeypatch.setattr(download_clients, "DownloadClient", FailingTest)
+    r = client.post("/api/download-client/test", json={"client_type": "qBittorrent"})
+    assert r.status_code == 400
+    assert "Download client connection test failed (qBittorrent): qBittorrent connection failed: " \
+           "No module named 'packaging'" in caplog.text

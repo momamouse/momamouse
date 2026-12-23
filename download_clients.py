@@ -5,8 +5,10 @@ from urllib.parse import urlsplit, parse_qs
 import requests
 import base64
 import json
+import os
 import re
 import time
+import traceback
 
 from torrent_file import infohash, torrent_name, BencodeError
 
@@ -97,6 +99,29 @@ def parse_dl_hash(value) -> str | None:
 def redact_dl(dl: str | None) -> str | None:
     """Enough of a dl hash to tell them apart in logs, a dl downloads as the user without logging in"""
     return f"{dl[:6]}…" if dl else dl
+
+
+_DL_IN_TEXT = re.compile(r"(download\.php/)([A-Za-z0-9,=_.+-]{1,6})[A-Za-z0-9,=_.+-]*")
+
+
+def redact_text(text) -> str:
+    """Cuts dl hashes inside MAM download links in error messages, e.g. from requests"""
+    return _DL_IN_TEXT.sub(lambda m: f"{m[1]}{m[2]}…", str(text))
+
+
+def describe_error(error: BaseException) -> str:
+    """An exception, what caused it & where it was raised, for logs, with dl hashes cut"""
+    parts, seen, last = [], set(), error
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        parts.append(f"{type(error).__name__}: {error}")
+        last = error
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    text = " ← caused by ".join(parts)
+    frames = traceback.extract_tb(last.__traceback__) if last.__traceback__ else []
+    if frames:
+        text += f" (at {os.path.basename(frames[-1].filename)}:{frames[-1].lineno})"
+    return redact_text(text)
 
 
 def redact_torrent_url(url: str) -> str:
@@ -868,6 +893,9 @@ def test_connection_route():
         
         # Test the connection
         result = DownloadClient(temp_settings).test_connection()
+        if not result.get('success'):
+            logger.warning(f"Download client connection test failed ({result.get('client')}): "
+                           f"{redact_text(result.get('message'))}")
         
         return jsonify(result), 200 if result['success'] else 400
         
@@ -1038,6 +1066,7 @@ def add_torrent_route():
     except TorrentRequestError as e:
         return error_response(str(e), e.code, e.status)
     except TorrentClientError as e:
+        logger.error(f"Download client error adding torrent: {describe_error(e)}")
         return error_response(str(e), "DOWNLOAD_CLIENT_ERROR", 502)
     except Exception as e:
         logger.exception("Unexpected error adding torrent")

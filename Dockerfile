@@ -21,10 +21,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Copy only requirements first to leverage Docker cache
 COPY requirements.txt .
-# Upgrade pip and install dependencies into /install, so the next stage copies them without naming the Python version
+# Upgrade pip and install dependencies into /install, so the next stage copies them without naming the Python version.
+# --ignore-installed: without it pip skips anything already in this stage (packaging comes with wheel) & it never reaches the image
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir wheel && \
-    pip install --no-cache-dir --prefix=/install -r requirements.txt
+    pip install --no-cache-dir --prefix=/install --ignore-installed -r requirements.txt
 
 # Copy application code (only for dependency context if required)
 COPY . .
@@ -60,6 +61,10 @@ RUN adduser --disabled-password --gecos "" appuser && \
 
 # Copy only necessary files from build stage
 COPY --from=builder /install /usr/local
+
+# Fail the build if a dependency didn't make it into the image
+RUN python -m pip check && \
+    python -c "import cherrypy, flask, sqlalchemy, qbittorrentapi, transmission_rpc, deluge_client"
 
 # Copy the application code
 COPY --chown=appuser:appuser . .
